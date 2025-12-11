@@ -26,7 +26,7 @@ export default async function ResetPassword({
     if (currentUser.role === "admin") {
       redirect("/admin");
     } else {
-      redirect("/dashboard");
+      redirect("/admin");
     }
   }
 

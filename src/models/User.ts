@@ -7,7 +7,7 @@ export interface IUser extends Document {
   lastName: string;
   email: string;
   password: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "HR";
   isVerified: boolean;
   verificationCode?: string;
   verificationCodeExpires?: Date;
@@ -21,6 +21,7 @@ export interface IUser extends Document {
   twoFactorBackupCodes?: string[];
   twoFactorResetToken?: string;
   twoFactorResetExpires?: Date;
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -59,7 +60,7 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["admin", "user"],
+      enum: ["admin", "user", "HR"],
       default: "admin",
     },
     isVerified: {
@@ -113,6 +114,10 @@ const UserSchema = new Schema<IUser>(
     twoFactorResetExpires: {
       type: Date,
       select: false,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {

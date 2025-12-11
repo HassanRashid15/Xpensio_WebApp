@@ -39,6 +39,9 @@ import {
   DollarSign,
   ArrowLeft,
   Wallet,
+  UserPlus,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,8 +55,9 @@ interface User {
   lastName: string;
   name?: string; // Computed full name for backward compatibility
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "HR";
   isVerified: boolean;
+  isActive?: boolean;
   createdAt: string;
   lastLogin?: string;
   lockUntil?: Date;
@@ -75,6 +79,7 @@ const UsersPage = () => {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [verifiedFilter, setVerifiedFilter] = useState<string>("all");
+  const [activeFilter, setActiveFilter] = useState<string>("all");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -83,17 +88,26 @@ const UsersPage = () => {
     firstName: "",
     lastName: "",
     email: "",
-    role: "user" as "admin" | "user",
+    role: "admin" as "admin" | "HR",
     isVerified: false,
+  });
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [addForm, setAddForm] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    password: "",
+    role: "admin" as "admin",
   });
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchUsers();
-  }, [user, router, page, search, roleFilter, verifiedFilter]);
+  }, [user, router, page, search, roleFilter, verifiedFilter, activeFilter]);
 
   const fetchUsers = async () => {
     try {
@@ -106,6 +120,8 @@ const UsersPage = () => {
       if (roleFilter !== "all") params.append("role", roleFilter);
       if (verifiedFilter !== "all")
         params.append("isVerified", verifiedFilter === "verified" ? "true" : "false");
+      if (activeFilter !== "all")
+        params.append("isActive", activeFilter === "active" ? "true" : "false");
 
       const response = await fetch(`/api/admin/users?${params}`);
       if (response.ok) {
@@ -127,11 +143,13 @@ const UsersPage = () => {
 
   const handleEdit = (user: User) => {
     setEditingUser(user);
+    // If user has "user" role, default to "admin" since edit form only allows "admin" or "HR"
+    const editRole = user.role === "user" ? "admin" : (user.role === "HR" ? "HR" : "admin");
     setEditForm({
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
-      role: user.role,
+      role: editRole as "admin" | "HR",
       isVerified: user.isVerified,
     });
     setEditDialogOpen(true);
@@ -231,6 +249,65 @@ const UsersPage = () => {
     }
   };
 
+  const handleAddUser = async () => {
+    // Validate form
+    if (!addForm.firstName.trim() || !addForm.lastName.trim() || !addForm.email.trim() || !addForm.password.trim()) {
+      toast({
+        title: "Error",
+        description: "All fields are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (addForm.password.length < 6) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 6 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(addForm),
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Success",
+          description: "User created successfully and verified",
+        });
+        setAddDialogOpen(false);
+        setShowPassword(false);
+        setAddForm({
+          firstName: "",
+          lastName: "",
+          email: "",
+          password: "",
+          role: "admin",
+        });
+        fetchUsers();
+      } else {
+        const error = await response.json();
+        toast({
+          title: "Error",
+          description: error.error || "Failed to create user",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to create user",
+        variant: "destructive",
+      });
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -305,17 +382,28 @@ const UsersPage = () => {
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="HR">HR</SelectItem>
                   <SelectItem value="user">User</SelectItem>
                 </SelectContent>
               </Select>
               <Select value={verifiedFilter} onValueChange={setVerifiedFilter}>
                 <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Status" />
+                  <SelectValue placeholder="Verification" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="all">All Verification</SelectItem>
                   <SelectItem value="verified">Verified</SelectItem>
                   <SelectItem value="unverified">Unverified</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={activeFilter} onValueChange={setActiveFilter}>
+                <SelectTrigger className="w-[150px]">
+                  <SelectValue placeholder="Account Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Accounts</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="inactive">Deactivated</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -325,8 +413,16 @@ const UsersPage = () => {
         {/* Users Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Users ({users.length})</CardTitle>
-            <CardDescription>Manage user accounts and permissions</CardDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Users ({users.length})</CardTitle>
+                <CardDescription>Manage user accounts and permissions</CardDescription>
+              </div>
+              <Button onClick={() => setAddDialogOpen(true)}>
+                <UserPlus className="h-4 w-4 mr-2" />
+                Add User
+              </Button>
+            </div>
           </CardHeader>
           <CardContent>
             {users.length > 0 ? (
@@ -354,10 +450,12 @@ const UsersPage = () => {
                           </TableCell>
                           <TableCell>
                             <Badge
-                              variant={userItem.role === "admin" ? "default" : "secondary"}
+                              variant={userItem.role === "admin" || userItem.role === "HR" ? "default" : "secondary"}
                             >
                               {userItem.role === "admin" ? (
                                 <Shield className="h-3 w-3 mr-1" />
+                              ) : userItem.role === "HR" ? (
+                                <Users className="h-3 w-3 mr-1" />
                               ) : (
                                 <Users className="h-3 w-3 mr-1" />
                               )}
@@ -369,7 +467,12 @@ const UsersPage = () => {
                               <Badge variant={userItem.isVerified ? "default" : "outline"}>
                                 {userItem.isVerified ? "Verified" : "Unverified"}
                               </Badge>
-                              {userItem.lockUntil && new Date(userItem.lockUntil) > new Date() && (
+                              {userItem.isActive === false && (
+                                <Badge variant="destructive" className="block mt-1">
+                                  Deactivated
+                                </Badge>
+                              )}
+                              {userItem.isActive !== false && userItem.lockUntil && new Date(userItem.lockUntil) > new Date() && (
                                 <Badge variant="destructive" className="block mt-1">
                                   Locked
                                 </Badge>
@@ -412,7 +515,22 @@ const UsersPage = () => {
                               <Button
                                 variant="ghost"
                                 size="icon"
+                                onClick={() => {
+                                  // Preview user details - you can customize this action
+                                  toast({
+                                    title: "User Preview",
+                                    description: `${userItem.firstName} ${userItem.lastName} (${userItem.email})`,
+                                  });
+                                }}
+                                title="Preview user"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
                                 onClick={() => handleEdit(userItem)}
+                                title="Edit user"
                               >
                                 <Edit className="h-4 w-4" />
                               </Button>
@@ -422,6 +540,7 @@ const UsersPage = () => {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => handleUnlock(userItem._id)}
+                                    title="Unlock account"
                                   >
                                     <Unlock className="h-4 w-4" />
                                   </Button>
@@ -431,6 +550,7 @@ const UsersPage = () => {
                                   variant="ghost"
                                   size="icon"
                                   onClick={() => handleDelete(userItem._id, `${userItem.firstName} ${userItem.lastName}`)}
+                                  title="Delete user"
                                 >
                                   <Trash2 className="h-4 w-4 text-destructive" />
                                 </Button>
@@ -516,7 +636,7 @@ const UsersPage = () => {
                 <Label htmlFor="role">Role</Label>
                 <Select
                   value={editForm.role}
-                  onValueChange={(value: "admin" | "user") =>
+                  onValueChange={(value: "admin" | "HR") =>
                     setEditForm({ ...editForm, role: value })
                   }
                 >
@@ -524,8 +644,8 @@ const UsersPage = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="user">User</SelectItem>
                     <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="HR">HR</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -546,6 +666,105 @@ const UsersPage = () => {
                   Cancel
                 </Button>
                 <Button onClick={handleUpdate}>Save Changes</Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Add User Dialog */}
+        <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Add New User</DialogTitle>
+              <DialogDescription>Create a new user account. The account will be automatically verified.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="addFirstName">First Name</Label>
+                <Input
+                  id="addFirstName"
+                  value={addForm.firstName}
+                  onChange={(e) => setAddForm({ ...addForm, firstName: e.target.value })}
+                  placeholder="Enter first name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="addLastName">Last Name</Label>
+                <Input
+                  id="addLastName"
+                  value={addForm.lastName}
+                  onChange={(e) => setAddForm({ ...addForm, lastName: e.target.value })}
+                  placeholder="Enter last name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="addEmail">Email</Label>
+                <Input
+                  id="addEmail"
+                  type="email"
+                  value={addForm.email}
+                  onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
+                  placeholder="Enter email address"
+                />
+              </div>
+              <div>
+                <Label htmlFor="addPassword">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="addPassword"
+                    type={showPassword ? "text" : "password"}
+                    value={addForm.password}
+                    onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                    placeholder="Enter password (min 6 characters)"
+                    className="pr-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                    onClick={() => setShowPassword(!showPassword)}
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4 text-muted-foreground" />
+                    ) : (
+                      <Eye className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="addRole">Role</Label>
+                <Select
+                  value={addForm.role}
+                  onValueChange={(value: "admin") =>
+                    setAddForm({ ...addForm, role: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => {
+                  setAddDialogOpen(false);
+                  setShowPassword(false);
+                  setAddForm({
+                    firstName: "",
+                    lastName: "",
+                    email: "",
+                    password: "",
+                    role: "admin",
+                  });
+                }}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddUser}>Add User</Button>
               </div>
             </div>
           </DialogContent>

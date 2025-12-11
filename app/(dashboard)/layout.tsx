@@ -159,7 +159,7 @@ function DashboardLayoutContent({
               {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
               <span className="sr-only">Toggle Sidebar</span>
             </Button>
-            <Link href="/dashboard" className="flex items-center space-x-2 ml-2 flex-shrink-0">
+            <Link href="/admin" className="flex items-center space-x-2 ml-2 flex-shrink-0">
               <Wallet className="h-5 w-5 text-primary" />
               <span className="text-lg font-bold">Xpensio</span>
             </Link>

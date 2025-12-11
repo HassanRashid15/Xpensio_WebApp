@@ -98,7 +98,7 @@ export default function AdminBudgetsPage() {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchBudgets();
@@ -547,4 +547,6 @@ export default function AdminBudgetsPage() {
     </div>
   );
 }
+
+
 

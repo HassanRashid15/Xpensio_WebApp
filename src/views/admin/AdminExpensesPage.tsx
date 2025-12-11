@@ -104,7 +104,7 @@ export default function AdminExpensesPage() {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchExpenses();
@@ -545,4 +545,6 @@ export default function AdminExpensesPage() {
     </div>
   );
 }
+
+
 

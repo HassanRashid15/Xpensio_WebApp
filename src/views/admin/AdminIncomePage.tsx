@@ -100,7 +100,7 @@ export default function AdminIncomePage() {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchIncome();
@@ -528,4 +528,6 @@ export default function AdminIncomePage() {
     </div>
   );
 }
+
+
 

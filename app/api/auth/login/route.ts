@@ -69,6 +69,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check if account is active (defaults to true for existing users without this field)
+    if (user.isActive === false) {
+      return NextResponse.json(
+        { 
+          error: "This account has been deactivated. Please contact support for assistance.",
+        },
+        { status: 403 }
+      );
+    }
+
     // Check if user is verified
     if (!user.isVerified) {
       return NextResponse.json(

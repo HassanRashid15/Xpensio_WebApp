@@ -47,9 +47,9 @@ const Reset2FAPage = () => {
         });
         await refreshUser();
         
-        // Redirect to dashboard after 2 seconds
+        // Redirect to admin dashboard after 2 seconds
         setTimeout(() => {
-          router.push("/dashboard");
+          router.push("/admin");
         }, 2000);
       } else {
         setError(data.error || "Invalid or expired reset link");
@@ -123,7 +123,7 @@ const Reset2FAPage = () => {
               </p>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Redirecting to dashboard...</span>
+                <span>Redirecting to admin dashboard...</span>
               </div>
             </div>
           </CardContent>

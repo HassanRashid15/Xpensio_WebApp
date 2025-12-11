@@ -22,9 +22,11 @@ export default async function AdminExpenses() {
 
   // Redirect if not admin
   if (currentUser.role !== "admin") {
-    redirect("/dashboard");
+    redirect("/admin");
   }
 
   return <AdminExpensesPage />;
 }
+
+
 

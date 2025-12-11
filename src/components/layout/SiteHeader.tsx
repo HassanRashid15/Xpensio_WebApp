@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Wallet, Menu, X, User, LogOut, Settings, LucideIcon } from "lucide-react";
+import { Wallet, Menu, X, User, LogOut, Settings, LucideIcon, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,6 +36,7 @@ interface AuthButton {
 export const SiteHeader = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isAuthenticated, isLoading, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   const navItems: NavItem[] = [
     { label: "Home", href: "/", cta: false },
@@ -49,7 +51,6 @@ export const SiteHeader = () => {
 
   const getUserMenuItems = (): UserMenuItem[] => {
     const baseItems: UserMenuItem[] = [
-      { label: "Dashboard", href: "/dashboard", icon: Wallet },
       { label: "Profile", href: "/profile", icon: User },
     ];
 
@@ -99,6 +100,22 @@ export const SiteHeader = () => {
 
         {/* Right - Auth Section */}
         <div className="hidden md:flex items-center gap-3">
+          {/* Theme Toggle - Show for non-logged-in users */}
+          {!isAuthenticated && !isLoading && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-9 w-9"
+              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            >
+              {theme === "dark" ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+          )}
           {isLoading ? (
             <div className="h-8 w-20 bg-muted animate-pulse rounded" />
           ) : isAuthenticated && user ? (
@@ -177,6 +194,31 @@ export const SiteHeader = () => {
                 {item.label}
               </Link>
             ))}
+            
+            {/* Theme Toggle for Mobile - Show for non-logged-in users */}
+            {!isAuthenticated && !isLoading && (
+              <div className="border-t border-border pt-4">
+                <button
+                  onClick={() => {
+                    toggleTheme();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="flex items-center gap-2 text-sm font-medium hover:text-primary transition-colors w-full"
+                >
+                  {theme === "dark" ? (
+                    <>
+                      <Sun className="h-4 w-4" />
+                      Light Mode
+                    </>
+                  ) : (
+                    <>
+                      <Moon className="h-4 w-4" />
+                      Dark Mode
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
             
             <div className="border-t border-border pt-4">
               {isAuthenticated && user ? (

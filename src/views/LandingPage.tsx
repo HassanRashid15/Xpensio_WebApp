@@ -42,7 +42,7 @@ const LandingPage = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 {isAuthenticated ? (
-                  <Link href="/dashboard">
+                  <Link href="/admin">
                     <Button size="lg" className="w-full sm:w-auto gap-2">
                       Go to Dashboard
                       <ArrowRight className="h-4 w-4" />
@@ -215,7 +215,7 @@ const LandingPage = () => {
               Start managing your finances today. It's free, secure, and easy to use.
             </p>
             {isAuthenticated ? (
-              <Link href="/dashboard">
+              <Link href="/admin">
                 <Button size="lg" variant="secondary">
                   Go to Dashboard
                 </Button>

@@ -22,7 +22,7 @@ export default async function AdminUsers() {
 
   // Redirect if not admin
   if (currentUser.role !== "admin") {
-    redirect("/dashboard");
+    redirect("/admin");
   }
 
   return <UsersPage />;

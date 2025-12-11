@@ -5,8 +5,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import type { Theme } from "@/app/actions/theme";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, initialTheme }: { children: React.ReactNode; initialTheme?: Theme | null }) {
   const [queryClient] = useState(() => new QueryClient());
 
   // Prevent body from getting padding-right/margin-right when dialogs/dropdowns open
@@ -59,12 +61,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
-          {children}
-        </TooltipProvider>
-      </AuthProvider>
+      <ThemeProvider initialTheme={initialTheme}>
+        <AuthProvider>
+          <TooltipProvider>
+            <Toaster />
+            {children}
+          </TooltipProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

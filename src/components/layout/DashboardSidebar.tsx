@@ -37,11 +37,6 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
     title: "Expenses",
     href: "/expenses",
     icon: TrendingDown,
@@ -92,14 +87,14 @@ export function AdminSidebar() {
 
   return (
     <div className={cn(
-      "flex flex-col h-full w-full bg-[#0f2e1f] border-l-4 border-[#4ade80] border-r border-[#1a3d2a] transition-all duration-300 relative"
+      "flex flex-col h-full w-full bg-[#0f2e1f] transition-all duration-300 relative"
     )} style={{ overflow: 'visible' }}>
       {/* Logo */}
       <div className={cn(
         "flex items-center gap-3 py-4 transition-all duration-300 border-b border-[#1a3d2a]",
         isCollapsed ? "px-2 justify-center" : "px-4"
       )}>
-        <Link href="/dashboard" onClick={closeMobileSidebar} className="flex items-center justify-center flex-shrink-0">
+        <Link href="/admin" onClick={closeMobileSidebar} className="flex items-center justify-center flex-shrink-0">
           <div className="text-4xl font-bold text-white leading-none tracking-tight">
             <span className="inline-block">D</span>
             <span className="inline-block text-[#4ade80] ml-0.5">=</span>
@@ -126,10 +121,8 @@ export function AdminSidebar() {
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
             const Icon = item.icon;
-            // For Dashboard, only match exactly. For others, match exact or sub-paths
-            const isActive = item.href === "/dashboard" 
-              ? pathname === item.href || pathname === "/"
-              : pathname === item.href || pathname?.startsWith(item.href + "/");
+            // Match exact or sub-paths
+            const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
             
             const linkContent = (
               <div key={item.href} className="relative" style={{ overflow: 'visible' }}>
@@ -149,8 +142,8 @@ export function AdminSidebar() {
                       className="absolute top-0 bottom-0 bg-[#4ade80] z-30"
                       style={{ 
                         left: isCollapsed ? '-10px' : '-15px',
-                        width: '4px',
-                        borderRadius: '0 4px 4px 0'
+                        borderRadius: '0 4px 4px 0',
+                        border: '4px solid #4ade80',
                       }} 
                     />
                   )}
@@ -270,7 +263,8 @@ export function AdminSidebar() {
                       className="absolute top-0 bottom-0 bg-[#4ade80] z-30"
                       style={{ 
                         left: isCollapsed ? '-12px' : '-16px',
-                        width: '4px',
+                     
+                        border: '5px solid #4ade80',
                         borderRadius: '0 4px 4px 0'
                       }} 
                     />

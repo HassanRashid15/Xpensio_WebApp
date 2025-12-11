@@ -22,7 +22,8 @@ export async function GET(request: NextRequest) {
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
 
-    // User statistics
+    // User statistics (exclude deactivated accounts)
+    const activeUserQuery = { isActive: { $ne: false } };
     const [
       totalUsers,
       verifiedUsers,
@@ -31,12 +32,13 @@ export async function GET(request: NextRequest) {
       newUsersThisMonth,
       newUsersLastMonth,
     ] = await Promise.all([
-      User.countDocuments(),
-      User.countDocuments({ isVerified: true }),
-      User.countDocuments({ role: "admin" }),
-      User.countDocuments({ lastLogin: { $gte: thirtyDaysAgo } }),
-      User.countDocuments({ createdAt: { $gte: thisMonthStart } }),
+      User.countDocuments(activeUserQuery),
+      User.countDocuments({ ...activeUserQuery, isVerified: true }),
+      User.countDocuments({ ...activeUserQuery, role: "admin" }),
+      User.countDocuments({ ...activeUserQuery, lastLogin: { $gte: thirtyDaysAgo } }),
+      User.countDocuments({ ...activeUserQuery, createdAt: { $gte: thisMonthStart } }),
       User.countDocuments({
+        ...activeUserQuery,
         createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
       }),
     ]);
@@ -164,6 +166,8 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+
 
 
 

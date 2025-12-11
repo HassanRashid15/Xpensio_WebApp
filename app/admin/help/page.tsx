@@ -22,11 +22,13 @@ export default async function AdminHelp() {
 
   // Redirect if not admin
   if (currentUser.role !== "admin") {
-    redirect("/dashboard");
+    redirect("/admin");
   }
 
   return <HelpPage />;
 }
+
+
 
 
 

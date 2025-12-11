@@ -15,6 +15,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, AreaChart, Area } from "recharts";
+import type { ChartConfig } from "@/components/ui/chart";
 
 interface AnalyticsData {
   users: {
@@ -53,7 +56,7 @@ const AdminDashboard = () => {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchAnalytics();
@@ -212,7 +215,7 @@ const AdminDashboard = () => {
           </Card>
         </div>
 
-        {/* Category Analysis */}
+        {/* Category Analysis with Charts */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
@@ -220,26 +223,57 @@ const AdminDashboard = () => {
               <CardDescription>Most popular spending categories</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {analytics.categories.topExpenseCategories.length > 0 ? (
-                  analytics.categories.topExpenseCategories.map((cat, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between py-2 border-b border-border last:border-0"
-                    >
-                      <div>
-                        <p className="font-medium">{cat.category}</p>
-                        <p className="text-sm text-muted-foreground">{cat.count} transactions</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold">{formatCurrency(cat.total)}</p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">No expense data available</p>
-                )}
-              </div>
+              <ChartContainer
+                config={{
+                  expenses: {
+                    label: "Expenses",
+                    color: "hsl(var(--destructive))",
+                  },
+                } satisfies ChartConfig}
+                className="min-h-[300px] w-full"
+              >
+                <BarChart
+                  accessibilityLayer
+                  data={
+                    analytics.categories.topExpenseCategories.length > 0
+                      ? analytics.categories.topExpenseCategories.map((cat) => ({
+                          category: cat.category,
+                          expenses: cat.total,
+                          count: cat.count,
+                        }))
+                      : [{ category: "No Data", expenses: 0 }]
+                  }
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="category"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={10}
+                    angle={analytics.categories.topExpenseCategories.length > 0 ? -45 : 0}
+                    textAnchor={analytics.categories.topExpenseCategories.length > 0 ? "end" : "middle"}
+                    height={analytics.categories.topExpenseCategories.length > 0 ? 80 : 40}
+                    className="text-xs"
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    className="text-xs"
+                    tickFormatter={(value) => `$${value.toLocaleString()}`}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent indicator="dashed" />}
+                  />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar
+                    dataKey="expenses"
+                    fill="var(--color-expenses)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
             </CardContent>
           </Card>
 
@@ -249,28 +283,160 @@ const AdminDashboard = () => {
               <CardDescription>Most popular income sources</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {analytics.categories.topIncomeSources.length > 0 ? (
-                  analytics.categories.topIncomeSources.map((src, index) => (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between py-2 border-b border-border last:border-0"
-                    >
-                      <div>
-                        <p className="font-medium">{src.source}</p>
-                        <p className="text-sm text-muted-foreground">{src.count} transactions</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-semibold text-green-600">
-                          {formatCurrency(src.total)}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted-foreground">No income data available</p>
-                )}
-              </div>
+              <ChartContainer
+                config={{
+                  income: {
+                    label: "Income",
+                    color: "hsl(142 76% 36%)",
+                  },
+                } satisfies ChartConfig}
+                className="min-h-[300px] w-full"
+              >
+                <BarChart
+                  accessibilityLayer
+                  data={
+                    analytics.categories.topIncomeSources.length > 0
+                      ? analytics.categories.topIncomeSources.map((src) => ({
+                          source: src.source,
+                          income: src.total,
+                          count: src.count,
+                        }))
+                      : [{ source: "No Data", income: 0 }]
+                  }
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="source"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={10}
+                    angle={analytics.categories.topIncomeSources.length > 0 ? -45 : 0}
+                    textAnchor={analytics.categories.topIncomeSources.length > 0 ? "end" : "middle"}
+                    height={analytics.categories.topIncomeSources.length > 0 ? 80 : 40}
+                    className="text-xs"
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    className="text-xs"
+                    tickFormatter={(value) => `$${value.toLocaleString()}`}
+                  />
+                  <ChartTooltip
+                    cursor={false}
+                    content={<ChartTooltipContent indicator="dashed" />}
+                  />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar
+                    dataKey="income"
+                    fill="var(--color-income)"
+                    radius={[4, 4, 0, 0]}
+                  />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Demo Charts Section - Always Visible */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Monthly Overview</CardTitle>
+              <CardDescription>Income vs Expenses over the last 6 months</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer
+                config={{
+                  desktop: {
+                    label: "Income",
+                    color: "hsl(var(--chart-1))",
+                  },
+                  mobile: {
+                    label: "Expenses",
+                    color: "hsl(var(--chart-2))",
+                  },
+                } satisfies ChartConfig}
+                className="min-h-[200px] w-full"
+              >
+                <BarChart
+                  accessibilityLayer
+                  data={[
+                    { month: "January", desktop: 186, mobile: 80 },
+                    { month: "February", desktop: 305, mobile: 200 },
+                    { month: "March", desktop: 237, mobile: 120 },
+                    { month: "April", desktop: 73, mobile: 190 },
+                    { month: "May", desktop: 209, mobile: 130 },
+                    { month: "June", desktop: 214, mobile: 140 },
+                  ]}
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    tickMargin={10}
+                    axisLine={false}
+                    tickFormatter={(value) => value.slice(0, 3)}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
+                  <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
+                </BarChart>
+              </ChartContainer>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Revenue Trend</CardTitle>
+              <CardDescription>Platform revenue over time</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChartContainer
+                config={{
+                  revenue: {
+                    label: "Revenue",
+                    color: "hsl(var(--chart-3))",
+                  },
+                } satisfies ChartConfig}
+                className="min-h-[200px] w-full"
+              >
+                <AreaChart
+                  accessibilityLayer
+                  data={[
+                    { month: "Jan", revenue: 5000 },
+                    { month: "Feb", revenue: 7500 },
+                    { month: "Mar", revenue: 6200 },
+                    { month: "Apr", revenue: 8800 },
+                    { month: "May", revenue: 9200 },
+                    { month: "Jun", revenue: 10500 },
+                  ]}
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={10}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                    tickFormatter={(value) => `$${value / 1000}k`}
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Area
+                    dataKey="revenue"
+                    type="natural"
+                    fill="var(--color-revenue)"
+                    fillOpacity={0.4}
+                    stroke="var(--color-revenue)"
+                    stackId="a"
+                  />
+                </AreaChart>
+              </ChartContainer>
             </CardContent>
           </Card>
         </div>

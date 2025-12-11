@@ -2,43 +2,42 @@
 
 import { Marquee } from "@/components/ui/marquee";
 import { 
-  CreditCard, 
-  Wallet, 
-  Building2, 
-  ShoppingCart, 
-  UtensilsCrossed, 
-  Car, 
-  Home, 
-  GraduationCap,
-  Heart,
-  Plane,
-  Gamepad2,
-  Coffee,
-  ShoppingBag,
-  Zap
-} from "lucide-react";
+  FaUtensils, 
+  FaCar, 
+  FaShoppingCart, 
+  FaBolt, 
+  FaGraduationCap,
+  FaHeartbeat,
+  FaPlane,
+  FaGamepad,
+  FaChartLine,
+  FaPiggyBank,
+  FaReceipt,
+  FaDollarSign
+} from "react-icons/fa";
+import { 
+  MdSavings,
+  MdBarChart
+} from "react-icons/md";
 
+// Categories aligned with actual app functionality
+// Expense categories: Food, Transport, Entertainment, Shopping, Bills, Healthcare, Education, Travel, Other
+// Plus key app features: Expense Tracking, Income Tracking, Budget Management, Reports
 const expenseCategories = [
-  { name: "Food & Dining", icon: UtensilsCrossed, color: "text-orange-500" },
-  { name: "Transportation", icon: Car, color: "text-blue-500" },
-  { name: "Shopping", icon: ShoppingCart, color: "text-pink-500" },
-  { name: "Bills & Utilities", icon: Zap, color: "text-yellow-500" },
-  { name: "Housing", icon: Home, color: "text-green-500" },
-  { name: "Education", icon: GraduationCap, color: "text-purple-500" },
-  { name: "Healthcare", icon: Heart, color: "text-red-500" },
-  { name: "Travel", icon: Plane, color: "text-cyan-500" },
-  { name: "Entertainment", icon: Gamepad2, color: "text-indigo-500" },
-  { name: "Coffee & Drinks", icon: Coffee, color: "text-amber-500" },
-  { name: "Retail", icon: ShoppingBag, color: "text-rose-500" },
-  { name: "Business", icon: Building2, color: "text-slate-500" },
-];
-
-const paymentMethods = [
-  { name: "Credit Card", icon: CreditCard },
-  { name: "Debit Card", icon: CreditCard },
-  { name: "Cash", icon: Wallet },
-  { name: "Bank Transfer", icon: Building2 },
-  { name: "Digital Wallet", icon: Wallet },
+  { name: "Food", icon: FaUtensils, color: "text-orange-500" },
+  { name: "Transport", icon: FaCar, color: "text-blue-500" },
+  { name: "Entertainment", icon: FaGamepad, color: "text-indigo-500" },
+  { name: "Shopping", icon: FaShoppingCart, color: "text-pink-500" },
+  { name: "Bills", icon: FaBolt, color: "text-yellow-500" },
+  { name: "Healthcare", icon: FaHeartbeat, color: "text-red-500" },
+  { name: "Education", icon: FaGraduationCap, color: "text-purple-500" },
+  { name: "Travel", icon: FaPlane, color: "text-cyan-500" },
+  { name: "Expense Tracking", icon: FaReceipt, color: "text-green-500" },
+  { name: "Income Tracking", icon: FaDollarSign, color: "text-emerald-500" },
+  { name: "Budget Management", icon: FaPiggyBank, color: "text-teal-500" },
+  { name: "Financial Reports", icon: FaChartLine, color: "text-blue-600" },
+  { name: "Analytics", icon: MdBarChart, color: "text-violet-500" },
+  { name: "Savings", icon: MdSavings, color: "text-green-600" },
 ];
 
 export const BrandMarquee = () => {

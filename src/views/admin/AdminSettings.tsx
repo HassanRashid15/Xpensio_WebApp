@@ -19,10 +19,12 @@ import {
   Check,
   Download,
   AlertCircle,
-  Key
+  Key,
+  UserX
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Moon, Sun } from "lucide-react";
 
 interface TwoFactorStatus {
   twoFactorEnabled: boolean;
@@ -42,6 +45,7 @@ const AdminSettings = () => {
   const router = useRouter();
   const { toast } = useToast();
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [twoFactorStatus, setTwoFactorStatus] = useState<TwoFactorStatus>({
     twoFactorEnabled: false,
     hasBackupCodes: false,
@@ -60,6 +64,8 @@ const AdminSettings = () => {
   const [disableCode, setDisableCode] = useState("");
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [copiedCodes, setCopiedCodes] = useState(false);
+  const [showDeactivateDialog, setShowDeactivateDialog] = useState(false);
+  const [isDeactivating, setIsDeactivating] = useState(false);
 
   useEffect(() => {
     fetchTwoFactorStatus();
@@ -261,6 +267,41 @@ const AdminSettings = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleDeactivateAccount = async () => {
+    setIsDeactivating(true);
+    try {
+      const response = await fetch("/api/auth/deactivate", {
+        method: "POST",
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Account Deactivated",
+          description: "Your account has been deactivated successfully. You will be logged out.",
+        });
+        // Logout and redirect to login page
+        await logout();
+        router.push("/auth/login");
+      } else {
+        const error = await response.json();
+        toast({
+          title: "Error",
+          description: error.error || "Failed to deactivate account",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to deactivate account",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeactivating(false);
+      setShowDeactivateDialog(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-muted/30">
       {/* Admin Header */}
@@ -291,6 +332,51 @@ const AdminSettings = () => {
           <h1 className="text-3xl font-bold mb-2">Settings</h1>
           <p className="text-muted-foreground">Manage your account security settings</p>
         </div>
+
+        {/* Theme Settings Card */}
+        <Card className="mb-6">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  {theme === "dark" ? (
+                    <Moon className="h-5 w-5" />
+                  ) : (
+                    <Sun className="h-5 w-5" />
+                  )}
+                  Appearance
+                </CardTitle>
+                <CardDescription className="mt-2">
+                  Choose your preferred theme. Dark mode reduces eye strain in low-light conditions.
+                </CardDescription>
+              </div>
+              <div className="flex items-center gap-3">
+                <Label htmlFor="theme-toggle" className="text-sm font-medium">
+                  {theme === "dark" ? "Dark Mode" : "Light Mode"}
+                </Label>
+                <Switch
+                  id="theme-toggle"
+                  checked={theme === "dark"}
+                  onCheckedChange={toggleTheme}
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <Alert>
+              {theme === "dark" ? (
+                <Moon className="h-4 w-4" />
+              ) : (
+                <Sun className="h-4 w-4" />
+              )}
+              <AlertDescription>
+                {theme === "dark"
+                  ? "Dark mode is currently enabled. The interface uses a dark color scheme."
+                  : "Light mode is currently enabled. The interface uses a light color scheme."}
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
 
         {/* Two-Factor Authentication Card */}
         <Card>
@@ -359,6 +445,36 @@ const AdminSettings = () => {
                 </AlertDescription>
               </Alert>
             )}
+          </CardContent>
+        </Card>
+
+        {/* Deactivate Account Card */}
+        <Card className="border-destructive">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <UserX className="h-5 w-5" />
+              Danger Zone
+            </CardTitle>
+            <CardDescription>
+              Permanently deactivate your account. This action cannot be undone.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Once you deactivate your account, you will not be able to log in or access any of your data.
+                If you need to reactivate your account, please contact support.
+              </AlertDescription>
+            </Alert>
+            <Button
+              variant="destructive"
+              onClick={() => setShowDeactivateDialog(true)}
+              className="mt-4"
+            >
+              <UserX className="h-4 w-4 mr-2" />
+              Deactivate Account
+            </Button>
           </CardContent>
         </Card>
 
@@ -547,6 +663,40 @@ const AdminSettings = () => {
               </div>
               <Button onClick={() => setShowBackupCodes(false)} className="w-full">
                 Done
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* Deactivate Account Dialog */}
+        <Dialog open={showDeactivateDialog} onOpenChange={setShowDeactivateDialog}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-destructive">Deactivate Account</DialogTitle>
+              <DialogDescription>
+                Are you sure you want to deactivate your account? This action will:
+              </DialogDescription>
+            </DialogHeader>
+            <ul className="list-disc list-inside mt-2 space-y-1 text-sm text-muted-foreground">
+              <li>Prevent you from logging in</li>
+              <li>Disable access to all your data</li>
+              <li>Require support assistance to reactivate</li>
+            </ul>
+            <div className="flex gap-2 mt-4">
+              <Button
+                onClick={handleDeactivateAccount}
+                disabled={isDeactivating}
+                variant="destructive"
+                className="flex-1"
+              >
+                {isDeactivating ? "Deactivating..." : "Yes, Deactivate Account"}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowDeactivateDialog(false)}
+                disabled={isDeactivating}
+              >
+                Cancel
               </Button>
             </div>
           </DialogContent>

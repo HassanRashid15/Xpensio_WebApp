@@ -25,10 +25,8 @@ const ResetPasswordPage = () => {
   useEffect(() => {
     if (!authLoading && user && !token) {
       if (user.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
+      // All users redirect to admin dashboard
+      router.push("/admin");
     }
   }, [user, authLoading, router, token]);
 

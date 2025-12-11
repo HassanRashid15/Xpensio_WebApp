@@ -145,8 +145,9 @@ export function AdminSidebar() {
                       className="absolute top-0 bottom-0 bg-[#4ade80] z-30"
                       style={{ 
                         left: isCollapsed ? '-10px' : '-15px',
-                        width: '4px',
-                        borderRadius: '0 4px 4px 0'
+                        borderRadius: '0 4px 4px 0',
+                        border: '4px solid #4ade80',
+                        
                       }} 
                     />
                   )}

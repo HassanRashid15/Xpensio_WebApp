@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import DashboardPage from "@/views/DashboardPage";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -16,7 +15,8 @@ export default async function Dashboard() {
     redirect("/auth/login");
   }
 
-  return <DashboardPage />;
+  // Redirect all users to admin dashboard
+  redirect("/admin");
 }
 
 

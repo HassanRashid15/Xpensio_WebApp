@@ -22,9 +22,11 @@ export default async function AdminIncome() {
 
   // Redirect if not admin
   if (currentUser.role !== "admin") {
-    redirect("/dashboard");
+    redirect("/admin");
   }
 
   return <AdminIncomePage />;
 }
+
+
 

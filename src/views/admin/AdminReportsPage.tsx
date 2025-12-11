@@ -60,7 +60,7 @@ export default function AdminReportsPage() {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchReport();
@@ -446,4 +446,6 @@ export default function AdminReportsPage() {
     </div>
   );
 }
+
+
 

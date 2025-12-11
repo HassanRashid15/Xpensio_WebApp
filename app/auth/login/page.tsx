@@ -11,13 +11,9 @@ export const metadata: Metadata = {
 export default async function Login() {
   const currentUser = await getCurrentUser();
 
-  // Redirect if already logged in
+  // Redirect if already logged in - all users go to admin dashboard
   if (currentUser) {
-    if (currentUser.role === "admin") {
-      redirect("/admin");
-    } else {
-      redirect("/dashboard");
-    }
+    redirect("/admin");
   }
 
   return <LoginPage />;

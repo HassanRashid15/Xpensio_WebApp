@@ -84,7 +84,7 @@ const HelpPage = () => {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchHelpArticles();
@@ -555,6 +555,8 @@ const HelpPage = () => {
 };
 
 export default HelpPage;
+
+
 
 
 

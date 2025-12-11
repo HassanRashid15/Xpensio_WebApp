@@ -37,7 +37,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Routes that require authentication
-const PROTECTED_ROUTES = ["/admin", "/profile", "/dashboard"];
+const PROTECTED_ROUTES = ["/admin", "/profile"];
 
 // Routes only for unauthenticated users
 const AUTH_ROUTES = ["/auth/login", "/auth/register", "/auth/verify", "/auth/forgot-password", "/auth/reset-password"];
@@ -66,12 +66,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // If user is authenticated and tries to access auth routes (login, register, etc.)
     if (user && isAuthRoute) {
-      // Redirect to appropriate page based on role
-      if (user.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
+      // Redirect all users to admin dashboard
+      router.push("/admin");
       return;
     }
 
@@ -81,11 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // If non-admin user tries to access admin routes
-    if (user && isAdminRoute && user.role !== "admin") {
-      router.push("/dashboard");
-      return;
-    }
+    // If non-admin user tries to access admin routes, allow access (all users use admin dashboard)
+    // No redirect needed
 
     // If user is not authenticated and tries to access admin routes
     if (!user && isAdminRoute) {

@@ -21,7 +21,7 @@ export default async function VerifyEmail() {
     if (currentUser.role === "admin") {
       redirect("/admin");
     } else {
-      redirect("/dashboard");
+      redirect("/admin");
     }
   }
 

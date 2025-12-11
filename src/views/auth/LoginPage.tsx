@@ -21,11 +21,8 @@ const LoginPage = () => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      if (user.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
+      // All users redirect to admin dashboard
+      router.push("/admin");
     }
   }, [user, authLoading, router]);
   const [showPassword, setShowPassword] = useState(false);
@@ -71,11 +68,8 @@ const LoginPage = () => {
         title: "Welcome back!",
         description: "You have successfully logged in.",
       });
-      if (result.user?.role === "admin") {
-        router.push("/admin");
-      } else {
-        router.push("/dashboard");
-      }
+      // All users redirect to admin dashboard
+      router.push("/admin");
     } else if (result.requiresTwoFactor && result.email && result.tempToken) {
       // Redirect to 2FA verification page
       router.push(

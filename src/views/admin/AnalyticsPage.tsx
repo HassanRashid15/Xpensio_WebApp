@@ -54,7 +54,7 @@ const AnalyticsPage = () => {
 
   useEffect(() => {
     if (user?.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
       return;
     }
     fetchAnalytics();
@@ -382,6 +382,8 @@ const AnalyticsPage = () => {
 };
 
 export default AnalyticsPage;
+
+
 
 
 

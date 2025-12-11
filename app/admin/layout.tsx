@@ -35,7 +35,7 @@ export default function AdminLayout({
     }
     // Redirect if not admin
     if (!isLoading && user && user.role !== "admin") {
-      router.push("/dashboard");
+      router.push("/admin");
     }
   }, [user, isLoading, router]);
 
@@ -66,11 +66,6 @@ export default function AdminLayout({
   };
 
   const menuItems = [
-    {
-      label: "User Dashboard",
-      href: "/dashboard",
-      icon: Wallet,
-    },
     {
       label: "Profile",
       href: "/profile",

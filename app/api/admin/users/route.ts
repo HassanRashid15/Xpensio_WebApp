@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get("search") || "";
     const role = searchParams.get("role");
     const isVerified = searchParams.get("isVerified");
+    const isActive = searchParams.get("isActive");
 
     const query: any = {};
 
@@ -38,6 +39,21 @@ export async function GET(request: NextRequest) {
 
     if (isVerified !== null && isVerified !== undefined) {
       query.isVerified = isVerified === "true";
+    }
+
+    // By default, exclude deactivated accounts unless explicitly requested
+    if (isActive !== null && isActive !== undefined) {
+      if (isActive === "true") {
+        // Active: isActive is true OR isActive doesn't exist (defaults to active)
+        // Use $ne: false to match true or undefined
+        query.isActive = { $ne: false };
+      } else {
+        // Inactive: isActive is explicitly false
+        query.isActive = false;
+      }
+    } else {
+      // Default: exclude deactivated accounts (only show active accounts)
+      query.isActive = { $ne: false };
     }
 
     const skip = (page - 1) * limit;
@@ -93,6 +109,112 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Get users error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// POST - Create a new user (admin only)
+export async function POST(request: NextRequest) {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser || currentUser.role !== "admin") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    const body = await request.json();
+    const { firstName, lastName, email, password, role } = body;
+
+    // Validate input
+    if (!firstName || typeof firstName !== "string" || firstName.trim().length === 0) {
+      return NextResponse.json(
+        { error: "First name is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!lastName || typeof lastName !== "string" || lastName.trim().length === 0) {
+      return NextResponse.json(
+        { error: "Last name is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!email || typeof email !== "string" || email.trim().length === 0) {
+      return NextResponse.json(
+        { error: "Email is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!password || typeof password !== "string" || password.length === 0) {
+      return NextResponse.json(
+        { error: "Password is required" },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 6) {
+      return NextResponse.json(
+        { error: "Password must be at least 6 characters" },
+        { status: 400 }
+      );
+    }
+
+    // Validate role - only admin allowed for new users
+    const userRole = role || "admin";
+    if (userRole !== "admin") {
+      return NextResponse.json(
+        { error: "Role must be 'admin' for new users" },
+        { status: 400 }
+      );
+    }
+
+    await connectToDatabase();
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    if (existingUser) {
+      return NextResponse.json(
+        { error: "User with this email already exists" },
+        { status: 400 }
+      );
+    }
+
+    // Create new user (automatically verified)
+    const user = await User.create({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.toLowerCase().trim(),
+      password,
+      role: userRole,
+      isVerified: true, // Automatically verified when created by admin
+    });
+
+    return NextResponse.json(
+      {
+        user: {
+          _id: user._id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          role: user.role,
+          isVerified: user.isVerified,
+        },
+        message: "User created successfully",
+      },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error("Create user error:", error);
+    if (error.code === 11000) {
+      return NextResponse.json(
+        { error: "Email already exists" },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

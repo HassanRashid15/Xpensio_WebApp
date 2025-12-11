@@ -71,7 +71,7 @@ const TwoFactorVerifyPage = () => {
           description: "Login successful",
         });
         await refreshUser();
-        router.push("/dashboard");
+        router.push("/admin");
       } else {
         const newFailedAttempts = failedAttempts + 1;
         setFailedAttempts(newFailedAttempts);
