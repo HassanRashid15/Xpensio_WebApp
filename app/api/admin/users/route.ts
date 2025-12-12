@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import Expense from "@/models/Expense";
@@ -9,7 +9,7 @@ import Income from "@/models/Income";
 export async function GET(request: NextRequest) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!currentUser || !isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!currentUser || !isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

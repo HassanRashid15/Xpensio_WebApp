@@ -183,6 +183,7 @@ function DashboardLayoutContent({
                   <div className="flex flex-col space-y-1 leading-none">
                     <p className="font-medium truncate">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user.role}</p>
                   </div>
                 </div>
                 <DropdownMenuSeparator />

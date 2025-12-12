@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 
@@ -10,7 +10,7 @@ export async function GET(
 ) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!currentUser || !isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -42,7 +42,7 @@ export async function PUT(
 ) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!currentUser || !isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
@@ -91,7 +91,7 @@ export async function DELETE(
 ) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!currentUser || !isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 

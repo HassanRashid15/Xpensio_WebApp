@@ -7,7 +7,7 @@ const JWT_EXPIRES_IN = "7d";
 export interface JWTPayload {
   userId: string;
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "HR" | "superadmin";
 }
 
 /**
@@ -42,6 +42,13 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
   }
 
   return verifyToken(token);
+}
+
+/**
+ * Check if user has admin privileges (admin or superadmin)
+ */
+export function isAdmin(user: JWTPayload | null): boolean {
+  return user?.role === "admin" || user?.role === "superadmin";
 }
 
 /**

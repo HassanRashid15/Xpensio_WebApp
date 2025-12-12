@@ -13,6 +13,7 @@ import {
   BarChart3,
   Shield,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
@@ -55,7 +56,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.role !== "admin") {
+    if (user?.role !== "admin" && user?.role !== "superadmin") {
       router.push("/admin");
       return;
     }
@@ -109,6 +110,8 @@ const AdminDashboard = () => {
         <p className="text-muted-foreground">
           Welcome back, {user?.name}! Here's what's happening across the platform.
         </p>
+        {/* Account Role Display */}
+  
       </div>
 
         {/* Stats Grid */}

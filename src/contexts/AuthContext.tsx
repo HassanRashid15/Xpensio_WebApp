@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 
 interface User {
@@ -9,7 +9,7 @@ interface User {
   lastName?: string;
   name: string; // Full name (firstName + lastName) for backward compatibility
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "HR" | "superadmin";
 }
 
 interface LoginResult {
@@ -50,10 +50,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
+  const hasCheckedAuth = useRef(false);
 
-  // Check authentication status on mount and route changes
+  // Check authentication status on mount
   useEffect(() => {
-    refreshUser();
+    // Only check auth once on mount to avoid unnecessary requests
+    // Note: Browser console may show 401 errors when not logged in - this is expected
+    if (!hasCheckedAuth.current) {
+      hasCheckedAuth.current = true;
+      refreshUser();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Route protection logic
@@ -66,14 +73,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // If user is authenticated and tries to access auth routes (login, register, etc.)
     if (user && isAuthRoute) {
-      // Redirect all users to admin dashboard
-      router.push("/admin");
+      // Redirect all users to admin dashboard (use replace to avoid adding to history)
+      router.replace("/admin");
       return;
     }
 
     // If user is not authenticated and tries to access protected routes
     if (!user && isProtectedRoute) {
-      router.push("/auth/login");
+      router.replace("/auth/login");
       return;
     }
 
@@ -82,28 +89,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // If user is not authenticated and tries to access admin routes
     if (!user && isAdminRoute) {
-      router.push("/auth/login");
+      router.replace("/auth/login");
       return;
     }
   }, [user, isLoading, pathname, router]);
 
   const refreshUser = async () => {
     try {
-      const response = await fetch("/api/auth/me");
+      const response = await fetch("/api/auth/me", {
+        credentials: "include", // Ensure cookies are sent
+      });
+      
       if (response.ok) {
         const data = await response.json();
         setUser(data.user);
       } else {
-        // 401 is expected when there's no auth token - don't log it as an error
-        if (response.status !== 401) {
+        // 401 and 404 are expected when there's no auth token or user doesn't exist
+        // Note: Browser dev tools will still show these in the console - this is normal
+        // and cannot be suppressed. The application handles these errors gracefully.
+        if (response.status !== 401 && response.status !== 404) {
           console.error("Failed to fetch user:", response.status, response.statusText);
         }
         setUser(null);
       }
     } catch (error) {
-      // Only log unexpected errors (network errors, etc.)
-      console.error("Failed to fetch user:", error);
-      setUser(null);
+      // Silently handle expected network errors
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        // Network error during navigation - silently handle
+        setUser(null);
+      } else {
+        // Only log truly unexpected errors
+        console.error("Failed to fetch user:", error);
+        setUser(null);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -115,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
+        credentials: "include", // Ensure cookies are sent and received
       });
 
       const data = await response.json();
@@ -165,7 +184,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/api/auth/logout", { 
+        method: "POST",
+        credentials: "include", // Ensure cookies are sent
+      });
       setUser(null);
       router.push("/");
     } catch (error) {

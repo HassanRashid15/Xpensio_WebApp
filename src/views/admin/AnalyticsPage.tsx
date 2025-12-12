@@ -101,8 +101,8 @@ const AnalyticsPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="border-b border-border bg-background">
+    <div className=" ">
+      {/* <header className="border-b border-border bg-background">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center space-x-2">
             <Wallet className="h-6 w-6 text-primary" />
@@ -115,7 +115,7 @@ const AnalyticsPage = () => {
             </Button>
           </Link>
         </div>
-      </header>
+      </header> */}
 
       <main className="container py-8">
         <div className="mb-8">

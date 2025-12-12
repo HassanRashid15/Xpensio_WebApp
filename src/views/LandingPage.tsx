@@ -44,7 +44,7 @@ const LandingPage = () => {
                 {isAuthenticated ? (
                   <Link href="/admin">
                     <Button size="lg" className="w-full sm:w-auto gap-2">
-                      Go to Dashboard
+                      Go to Admin Dashboard
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </Link>
@@ -80,14 +80,14 @@ const LandingPage = () => {
               </div>
             </div>
             
-            {/* Right Side - Dashboard Preview */}
+            {/* Right Side - Admin Dashboard Preview */}
             <div className="order-1 lg:order-2 relative">
               <div className="relative">
                 {/* Background decorative elements */}
                 <div className="absolute -top-4 -right-4 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
                 <div className="absolute -bottom-4 -left-4 w-48 h-48 bg-primary/5 rounded-full blur-2xl" />
                 
-                {/* Dashboard Preview Card */}
+                {/* Admin Dashboard Preview Card */}
                 <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-card border border-border p-6">
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -217,7 +217,7 @@ const LandingPage = () => {
             {isAuthenticated ? (
               <Link href="/admin">
                 <Button size="lg" variant="secondary">
-                  Go to Dashboard
+                  Go to Admin Dashboard
                 </Button>
               </Link>
             ) : (

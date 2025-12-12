@@ -7,7 +7,7 @@ export interface IUser extends Document {
   lastName: string;
   email: string;
   password: string;
-  role: "admin" | "user" | "HR";
+  role: "admin" | "user" | "HR" | "superadmin";
   isVerified: boolean;
   verificationCode?: string;
   verificationCodeExpires?: Date;
@@ -60,7 +60,7 @@ const UserSchema = new Schema<IUser>(
     },
     role: {
       type: String,
-      enum: ["admin", "user", "HR"],
+      enum: ["admin", "user", "HR", "superadmin"],
       default: "admin",
     },
     isVerified: {

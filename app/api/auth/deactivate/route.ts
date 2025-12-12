@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
+import Expense from "@/models/Expense";
+import Income from "@/models/Income";
+import Budget from "@/models/Budget";
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,8 +17,10 @@ export async function POST(request: NextRequest) {
     }
 
     await connectToDatabase();
-    const user = await User.findById(currentUser.userId);
+    const userId = currentUser.userId;
 
+    // Verify user exists
+    const user = await User.findById(userId);
     if (!user) {
       return NextResponse.json(
         { error: "User not found" },
@@ -23,19 +28,37 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Deactivate the account
-    user.isActive = false;
-    await user.save();
+    // Delete all related data first
+    await Promise.all([
+      Expense.deleteMany({ userId }),
+      Income.deleteMany({ userId }),
+      Budget.deleteMany({ userId }),
+    ]);
 
-    return NextResponse.json({
-      message: "Account deactivated successfully",
+    // Permanently delete the user account
+    await User.findByIdAndDelete(userId);
+
+    // Clear the auth cookie to log out the user
+    const response = NextResponse.json({
+      message: "Account deleted permanently",
     });
+
+    response.cookies.set("auth_token", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 0, // Expire immediately
+      path: "/",
+    });
+
+    return response;
   } catch (error) {
-    console.error("Deactivate account error:", error);
+    console.error("Delete account error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
     );
   }
 }
+
 

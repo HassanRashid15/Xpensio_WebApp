@@ -276,8 +276,8 @@ const AdminSettings = () => {
 
       if (response.ok) {
         toast({
-          title: "Account Deactivated",
-          description: "Your account has been deactivated successfully. You will be logged out.",
+          title: "Account Deleted",
+          description: "Your account has been deleted permanently. You will be logged out.",
         });
         // Logout and redirect to login page
         await logout();
@@ -286,14 +286,14 @@ const AdminSettings = () => {
         const error = await response.json();
         toast({
           title: "Error",
-          description: error.error || "Failed to deactivate account",
+          description: error.error || "Failed to delete account",
           variant: "destructive",
         });
       }
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to deactivate account",
+        description: "Failed to delete account",
         variant: "destructive",
       });
     } finally {
@@ -303,9 +303,9 @@ const AdminSettings = () => {
   };
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="">
       {/* Admin Header */}
-      <header className="border-b border-border bg-background">
+      {/* <header className="                                                                                                                         ">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center space-x-2">
             <Wallet className="h-6 w-6 text-primary" />
@@ -324,7 +324,7 @@ const AdminSettings = () => {
             </Button>
           </div>
         </div>
-      </header>
+      </header> */}
 
       {/* Settings Content */}
       <main className="container py-8 max-w-4xl">
@@ -456,15 +456,15 @@ const AdminSettings = () => {
               Danger Zone
             </CardTitle>
             <CardDescription>
-              Permanently deactivate your account. This action cannot be undone.
+              Permanently delete your account. This action cannot be undone.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Once you deactivate your account, you will not be able to log in or access any of your data.
-                If you need to reactivate your account, please contact support.
+                Once you delete your account permanently, you will not be able to log in or access any of your data.
+                This action is irreversible and cannot be undone.
               </AlertDescription>
             </Alert>
             <Button
@@ -473,7 +473,7 @@ const AdminSettings = () => {
               className="mt-4"
             >
               <UserX className="h-4 w-4 mr-2" />
-              Deactivate Account
+              Delete Account Permanently
             </Button>
           </CardContent>
         </Card>
@@ -672,15 +672,16 @@ const AdminSettings = () => {
         <Dialog open={showDeactivateDialog} onOpenChange={setShowDeactivateDialog}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-destructive">Deactivate Account</DialogTitle>
+              <DialogTitle className="text-destructive">Delete Account Permanently</DialogTitle>
               <DialogDescription>
-                Are you sure you want to deactivate your account? This action will:
+                Are you sure you want to delete your account permanently? This action will:
               </DialogDescription>
             </DialogHeader>
             <ul className="list-disc list-inside mt-2 space-y-1 text-sm text-muted-foreground">
+              <li>Permanently delete your account</li>
+              <li>Remove all your data and information</li>
               <li>Prevent you from logging in</li>
-              <li>Disable access to all your data</li>
-              <li>Require support assistance to reactivate</li>
+              <li>This action cannot be undone</li>
             </ul>
             <div className="flex gap-2 mt-4">
               <Button
@@ -689,7 +690,7 @@ const AdminSettings = () => {
                 variant="destructive"
                 className="flex-1"
               >
-                {isDeactivating ? "Deactivating..." : "Yes, Deactivate Account"}
+                {isDeactivating ? "Deleting..." : "Yes, Delete Account Permanently"}
               </Button>
               <Button
                 variant="outline"

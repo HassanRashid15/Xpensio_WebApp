@@ -24,7 +24,6 @@ const VerifyEmailPage = () => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      if (user.role === "admin") {
       // All users redirect to admin dashboard
       router.push("/admin");
     }

@@ -17,16 +17,28 @@ const THEME_COOKIE_OPTIONS = {
  * Get theme from cookies (server-side)
  */
 export async function getTheme(): Promise<Theme | null> {
-  const cookieStore = await cookies();
-  const theme = cookieStore.get(THEME_COOKIE_NAME)?.value as Theme | undefined;
-  return theme || null;
+  try {
+    const cookieStore = await cookies();
+    const theme = cookieStore.get(THEME_COOKIE_NAME)?.value as Theme | undefined;
+    return theme || null;
+  } catch (error) {
+    // If cookies() fails (e.g., in edge runtime or during build), return null
+    console.error("Failed to get theme from cookies:", error);
+    return null;
+  }
 }
 
 /**
  * Set theme in cookies (server-side)
  */
 export async function setTheme(theme: Theme): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(THEME_COOKIE_NAME, theme, THEME_COOKIE_OPTIONS);
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(THEME_COOKIE_NAME, theme, THEME_COOKIE_OPTIONS);
+  } catch (error) {
+    // If cookies() fails, log error but don't throw
+    console.error("Failed to set theme in cookies:", error);
+  }
 }
+
 

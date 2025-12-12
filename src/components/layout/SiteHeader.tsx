@@ -51,10 +51,10 @@ export const SiteHeader = () => {
 
   const getUserMenuItems = (): UserMenuItem[] => {
     const baseItems: UserMenuItem[] = [
-      { label: "Profile", href: "/profile", icon: User },
+      { label: "Profile", href: user?.role === "admin" || user?.role === "superadmin" ? "/admin/profile" : "/profile", icon: User },
     ];
 
-    if (user?.role === "admin") {
+    if (user?.role === "admin" || user?.role === "superadmin") {
       return [
         { label: "Admin Dashboard", href: "/admin", icon: Settings },
         ...baseItems,

@@ -54,7 +54,13 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const initialTheme = await getTheme();
+  let initialTheme = null;
+  try {
+    initialTheme = await getTheme();
+  } catch (error) {
+    // If getTheme fails, continue with null (default theme)
+    console.error("Failed to get theme:", error);
+  }
 
   return (
     <html lang="en" suppressHydrationWarning>

@@ -16,8 +16,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Settings, User, LogOut } from "lucide-react";
+import { Settings, User, LogOut, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 export default function AdminLayout({
   children,
@@ -33,8 +34,8 @@ export default function AdminLayout({
       router.push("/auth/login");
       return;
     }
-    // Redirect if not admin
-    if (!isLoading && user && user.role !== "admin") {
+    // Redirect if not admin or superadmin
+    if (!isLoading && user && user.role !== "admin" && user.role !== "superadmin") {
       router.push("/admin");
     }
   }, [user, isLoading, router]);
@@ -51,8 +52,8 @@ export default function AdminLayout({
     );
   }
 
-  // Don't render if not authenticated or not admin (will redirect)
-  if (!user || user.role !== "admin") {
+  // Don't render if not authenticated or not admin/superadmin (will redirect)
+  if (!user || (user.role !== "admin" && user.role !== "superadmin")) {
     return null;
   }
 
@@ -68,7 +69,7 @@ export default function AdminLayout({
   const menuItems = [
     {
       label: "Profile",
-      href: "/profile",
+      href: "/admin/profile",
       icon: User,
     },
   ];
@@ -183,8 +184,63 @@ function AdminLayoutContent({
                   <div className="flex flex-col space-y-1 leading-none">
                     <p className="font-medium truncate">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                    <Badge
+  variant={user.role === "superadmin" ? "default" : "default"}
+  className={
+    `w-[70%] items-center justify-center ` +
+    (user.role === "superadmin"
+      ? "bg-purple-600 hover:bg-purple-700 text-white "
+      : "")
+  }
+>
+  {user.role === "superadmin" ? (
+    <>
+      <Shield className="h-3 w-3 mr-1" />
+      Super Admin
+    </>
+  ) : user.role === "admin" ? (
+    <>
+      <Shield className="h-3 w-3 mr-1" />
+      Admin
+    </>
+  ) : (
+    "User"
+  )}
+</Badge>
+
+
                   </div>
                 </div>
+                <DropdownMenuSeparator />
+                {/* Account Role Display */}
+                {/* <div className="px-2 py-1.5">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Shield className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Account Role</span>
+                  </div>
+                  <Badge
+                    variant={user.role === "superadmin" ? "default" : "default"}
+                    className={
+                      user.role === "superadmin"
+                        ? "bg-purple-600 hover:bg-purple-700 text-white"
+                        : ""
+                    }
+                  >
+                    {user.role === "superadmin" ? (
+                      <>
+                        <Shield className="h-3 w-3 mr-1" />
+                        Super Admin
+                      </>
+                    ) : user.role === "admin" ? (
+                      <>
+                        <Shield className="h-3 w-3 mr-1" />
+                        Admin
+                      </>
+                    ) : (
+                      "User"
+                    )}
+                  </Badge>
+                </div> */}
                 <DropdownMenuSeparator />
                 {menuItems.map((item) => {
                   const Icon = item.icon;

@@ -24,9 +24,10 @@ const ResetPasswordPage = () => {
   // Redirect if already logged in (but allow if they have a valid reset token)
   useEffect(() => {
     if (!authLoading && user && !token) {
-      if (user.role === "admin") {
-      // All users redirect to admin dashboard
-      router.push("/admin");
+      if (user.role === "admin" || user.role === "superadmin") {
+        // All users redirect to admin dashboard
+        router.push("/admin");
+      }
     }
   }, [user, authLoading, router, token]);
 

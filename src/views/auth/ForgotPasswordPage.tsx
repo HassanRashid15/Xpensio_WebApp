@@ -22,9 +22,10 @@ const ForgotPasswordPage = () => {
   // Redirect if already logged in
   useEffect(() => {
     if (!authLoading && user) {
-      if (user.role === "admin") {
-      // All users redirect to admin dashboard
-      router.push("/admin");
+      if (user.role === "admin" || user.role === "superadmin") {
+        // All users redirect to admin dashboard
+        router.push("/admin");
+      }
     }
   }, [user, authLoading, router]);
 

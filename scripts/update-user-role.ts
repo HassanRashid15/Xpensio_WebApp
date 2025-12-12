@@ -1,5 +1,5 @@
 /**
- * Script to update a user's role to admin
+ * Script to update a user's role to superadmin
  * 
  * Usage:
  * 1. Update the EMAIL variable below with your email
@@ -8,7 +8,7 @@
  * Or use MongoDB directly:
  * db.users.updateOne(
  *   { email: "your-email@example.com" },
- *   { $set: { role: "admin" } }
+ *   { $set: { role: "superadmin" } }
  * )
  */
 
@@ -29,15 +29,29 @@ async function updateUserRole() {
       process.exit(1);
     }
     
-    if (user.role === "admin") {
-      console.log(`✅ User "${user.firstName} ${user.lastName}" (${user.email}) is already an admin`);
-      process.exit(0);
+    console.log(`📋 Current role: "${user.role}"`);
+    
+    // Force update regardless of current role
+    const updatedUser = await User.findOneAndUpdate(
+      { email: EMAIL.toLowerCase() },
+      { $set: { role: "superadmin" } },
+      { new: true, runValidators: false }
+    );
+    
+    if (!updatedUser) {
+      console.error(`❌ Failed to update user with email "${EMAIL}"`);
+      process.exit(1);
     }
     
-    user.role = "admin";
-    await user.save();
+    // Verify the update
+    const verifyUser = await User.findOne({ email: EMAIL.toLowerCase() }).select("email role");
+    console.log(`✅ Successfully updated user "${updatedUser.firstName || ''} ${updatedUser.lastName || ''}" (${updatedUser.email})`);
+    console.log(`📋 Verified role in database: "${verifyUser?.role}"`);
     
-    console.log(`✅ Successfully updated user "${user.firstName} ${user.lastName}" (${user.email}) to admin role`);
+    if (verifyUser?.role !== "superadmin") {
+      console.error(`❌ WARNING: Role update may have failed. Current role is still "${verifyUser?.role}"`);
+      process.exit(1);
+    }
     process.exit(0);
   } catch (error) {
     console.error("❌ Error updating user role:", error);

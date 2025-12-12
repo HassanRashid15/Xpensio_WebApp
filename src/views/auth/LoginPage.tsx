@@ -15,16 +15,8 @@ import { validateEmail } from "@/lib/validation";
 const LoginPage = () => {
   const router = useRouter();
   const { toast } = useToast();
-  const { login, user, isLoading: authLoading } = useAuth();
+  const { login, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-
-  // Redirect if already logged in
-  useEffect(() => {
-    if (!authLoading && user) {
-      // All users redirect to admin dashboard
-      router.push("/admin");
-    }
-  }, [user, authLoading, router]);
   const [showPassword, setShowPassword] = useState(false);
   const [touched, setTouched] = useState({
     email: false,
@@ -68,8 +60,8 @@ const LoginPage = () => {
         title: "Welcome back!",
         description: "You have successfully logged in.",
       });
-      // All users redirect to admin dashboard
-      router.push("/admin");
+      // All users redirect to admin dashboard (use replace to avoid adding to history)
+      router.replace("/admin");
     } else if (result.requiresTwoFactor && result.email && result.tempToken) {
       // Redirect to 2FA verification page
       router.push(
@@ -119,7 +111,7 @@ const LoginPage = () => {
           </div>
           <CardTitle className="text-2xl text-center">Welcome Back</CardTitle>
           <CardDescription className="text-center">
-            Sign in to access your financial dashboard
+            Sign in to access your admin dashboard
           </CardDescription>
         </CardHeader>
         <CardContent>

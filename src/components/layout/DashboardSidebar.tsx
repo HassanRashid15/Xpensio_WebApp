@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { useSidebar } from "@/contexts/SidebarContext";
@@ -80,6 +81,7 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const { logout, user } = useAuth();
   const { isCollapsed, closeMobileSidebar } = useSidebar();
+  const { theme } = useTheme();
 
   const handleLogout = async () => {
     await logout();
@@ -87,23 +89,37 @@ export function AdminSidebar() {
 
   return (
     <div className={cn(
-      "flex flex-col h-full w-full bg-[#0f2e1f] transition-all duration-300 relative"
+      "flex flex-col h-full w-full transition-all duration-300 relative",
+      theme === "dark" ? "bg-[#0f2e1f]" : "bg-slate-50"
     )} style={{ overflow: 'visible' }}>
       {/* Logo */}
       <div className={cn(
-        "flex items-center gap-3 py-4 transition-all duration-300 border-b border-[#1a3d2a]",
+        "flex items-center gap-3 py-4 transition-all duration-300 border-b",
+        theme === "dark" ? "border-[#1a3d2a]" : "border-slate-200",
         isCollapsed ? "px-2 justify-center" : "px-4"
       )}>
         <Link href="/admin" onClick={closeMobileSidebar} className="flex items-center justify-center flex-shrink-0">
-          <div className="text-4xl font-bold text-white leading-none tracking-tight">
+          <div className={cn(
+            "text-4xl font-bold leading-none tracking-tight",
+            theme === "dark" ? "text-white" : "text-slate-900"
+          )}>
             <span className="inline-block">D</span>
-            <span className="inline-block text-[#4ade80] ml-0.5">=</span>
+            <span className={cn(
+              "inline-block ml-0.5",
+              theme === "dark" ? "text-[#4ade80]" : "text-emerald-600"
+            )}>=</span>
           </div>
         </Link>
         {!isCollapsed && (
           <div className="flex-1 animate-in fade-in slide-in-from-left-2">
-            <h2 className="font-bold text-lg leading-tight text-white">Xpensio</h2>
-            <p className="text-xs text-white/60">Financial Dashboard</p>
+            <h2 className={cn(
+              "font-bold text-lg leading-tight",
+              theme === "dark" ? "text-white" : "text-slate-900"
+            )}>Xpensio</h2>
+            <p className={cn(
+              "text-xs",
+              theme === "dark" ? "text-white/60" : "text-slate-600"
+            )}>Admin Panel</p>
           </div>
         )}
       </div>
@@ -115,7 +131,10 @@ export function AdminSidebar() {
       )} style={{ overflowX: 'visible' }}>
         {!isCollapsed && (
           <div className="px-3 py-2 mb-2">
-            <p className="text-xs font-semibold text-white uppercase tracking-wider">MENU</p>
+            <p className={cn(
+              "text-xs font-semibold uppercase tracking-wider",
+              theme === "dark" ? "text-white" : "text-slate-700"
+            )}>MENU</p>
           </div>
         )}
         <TooltipProvider delayDuration={0}>
@@ -131,27 +150,33 @@ export function AdminSidebar() {
                   onClick={closeMobileSidebar}
                   className={cn(
                     "relative flex items-center text-sm font-medium transition-all duration-200 rounded-md",
-                    "hover:bg-white/10 active:bg-white/15",
-                    isActive && "bg-white/10",
+                    theme === "dark" 
+                      ? "hover:bg-white/15 active:bg-white/20" 
+                      : "hover:bg-emerald-50 active:bg-emerald-100",
+                    isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
                     isCollapsed ? "justify-center px-3 py-3 w-full" : "gap-3 px-3 py-2.5"
                   )}
                 >
                   {/* Active indicator bar - positioned at sidebar container left edge */}
                   {isActive && (
                     <div 
-                      className="absolute top-0 bottom-0 bg-[#4ade80] z-30"
+                      className={cn(
+                        "absolute top-0 bottom-0 z-30",
+                        theme === "dark" ? "bg-[#4ade80]" : "bg-emerald-600"
+                      )}
                       style={{ 
                         left: isCollapsed ? '-10px' : '-15px',
                         borderRadius: '0 4px 4px 0',
-                        border: '4px solid #4ade80',
+                        border: `4px solid ${theme === "dark" ? "#4ade80" : "#059669"}`,
                       }} 
                     />
                   )}
                 {Icon && (
                   <Icon className={cn(
-                    "flex-shrink-0 transition-colors z-10 relative",
-                    isActive ? "text-[#4ade80]" : "text-white",
-                    "h-5 w-5",
+                    "flex-shrink-0 transition-colors z-10 relative h-5 w-5",
+                    isActive 
+                      ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                      : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
                     isCollapsed && "mx-auto"
                   )} />
                 )}
@@ -159,7 +184,9 @@ export function AdminSidebar() {
                   <>
                     <span className={cn(
                       "flex-1 z-10 relative",
-                      isActive ? "text-white font-semibold" : "text-white/90"
+                      isActive 
+                        ? (theme === "dark" ? "text-[#4ade80] font-semibold" : "text-emerald-700 font-semibold")
+                        : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                     )}>
                       {item.title}
                     </span>
@@ -169,8 +196,12 @@ export function AdminSidebar() {
                         className={cn(
                           "text-xs font-semibold px-2 py-0.5 h-5 min-w-[20px] flex items-center justify-center z-10 relative",
                           isActive 
-                            ? "bg-[#4ade80]/20 text-[#4ade80] border-0" 
-                            : "bg-white/10 text-white/80"
+                            ? (theme === "dark" 
+                                ? "bg-[#4ade80]/20 text-[#4ade80] border-0" 
+                                : "bg-emerald-100 text-emerald-700 border-0")
+                            : (theme === "dark" 
+                                ? "bg-white/10 text-white/80" 
+                                : "bg-slate-200 text-slate-600")
                         )}
                       >
                         {item.badge}
@@ -203,17 +234,22 @@ export function AdminSidebar() {
 
       {/* General Section */}
       <div className={cn(
-        "py-4 border-t border-[#1a3d2a] transition-all duration-300",
+        "py-4 border-t transition-all duration-300",
+        theme === "dark" ? "border-[#1a3d2a]" : "border-slate-200",
         isCollapsed ? "px-2" : "px-3"
       )}>
         {/* Avatar */}
         {user && (
           <div className={cn(
-            "flex items-center gap-3 mb-4 pb-4 border-b border-[#1a3d2a]",
+            "flex items-center gap-3 mb-4 pb-4 border-b",
+            theme === "dark" ? "border-[#1a3d2a]" : "border-slate-200",
             isCollapsed ? "justify-center" : "px-3"
           )}>
             <Avatar className="h-10 w-10 flex-shrink-0">
-              <AvatarFallback className="bg-[#4ade80] text-[#0f2e1f] font-semibold text-sm">
+              <AvatarFallback className={cn(
+                "font-semibold text-sm",
+                theme === "dark" ? "bg-[#4ade80] text-[#0f2e1f]" : "bg-emerald-600 text-white"
+              )}>
                 {user.name
                   ?.split(" ")
                   .map((word) => word[0])
@@ -224,14 +260,23 @@ export function AdminSidebar() {
             </Avatar>
             {!isCollapsed && (
               <div className="flex-1 min-w-0 animate-in fade-in slide-in-from-left-2">
-                <p className="text-sm font-semibold text-white truncate">{user.name}</p>
-                <p className="text-xs text-white/60 truncate">{user.email}</p>
+                <p className={cn(
+                  "text-sm font-semibold truncate",
+                  theme === "dark" ? "text-white" : "text-slate-900"
+                )}>{user.name}</p>
+                <p className={cn(
+                  "text-xs truncate",
+                  theme === "dark" ? "text-white/60" : "text-slate-600"
+                )}>{user.email}</p>
               </div>
             )}
           </div>
         )}
         {!isCollapsed && (
-          <p className="px-3 py-2 text-xs font-semibold text-white/60 uppercase tracking-wider mb-2">
+          <p className={cn(
+            "px-3 py-2 text-xs font-semibold uppercase tracking-wider mb-2",
+            theme === "dark" ? "text-white/60" : "text-slate-600"
+          )}>
             General
           </p>
         )}
@@ -247,8 +292,10 @@ export function AdminSidebar() {
                   key={item.title}
                   variant="ghost"
                   className={cn(
-                    "w-full text-white hover:text-white rounded-md",
-                    "hover:bg-white/10 active:bg-white/15 transition-all duration-200",
+                    "w-full rounded-md transition-all duration-200",
+                    theme === "dark" 
+                      ? "text-white hover:text-white hover:bg-white/10 active:bg-white/15"
+                      : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/50 active:bg-slate-200",
                     isCollapsed ? "justify-center px-3 py-3" : "justify-start gap-3 px-3 py-2.5"
                   )}
                   onClick={handleLogout}
@@ -260,11 +307,13 @@ export function AdminSidebar() {
                 <div key={item.href} className="relative" style={{ overflow: 'visible' }}>
                   {isActive && (
                     <div 
-                      className="absolute top-0 bottom-0 bg-[#4ade80] z-30"
+                      className={cn(
+                        "absolute top-0 bottom-0 z-30",
+                        theme === "dark" ? "bg-[#4ade80]" : "bg-emerald-600"
+                      )}
                       style={{ 
                         left: isCollapsed ? '-12px' : '-16px',
-                     
-                        border: '5px solid #4ade80',
+                        border: `5px solid ${theme === "dark" ? "#4ade80" : "#059669"}`,
                         borderRadius: '0 4px 4px 0'
                       }} 
                     />
@@ -274,22 +323,28 @@ export function AdminSidebar() {
                     onClick={closeMobileSidebar}
                     className={cn(
                       "relative flex items-center text-sm font-medium transition-all duration-200 rounded-md",
-                      "hover:bg-white/10 active:bg-white/15",
-                      isActive && "bg-white/10",
+                      theme === "dark" 
+                        ? "hover:bg-white/15 active:bg-white/20" 
+                        : "hover:bg-emerald-50 active:bg-emerald-100",
+                      isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
                       isCollapsed ? "justify-center px-3 py-3 w-full" : "gap-3 px-3 py-2.5"
                     )}
                   >
                     {Icon && (
                       <Icon className={cn(
                         "h-5 w-5 z-10 relative transition-colors",
-                        isActive ? "text-[#4ade80]" : "text-white",
+                        isActive 
+                          ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                          : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
                         isCollapsed && "mx-auto"
                       )} />
                     )}
                     {!isCollapsed && (
                       <span className={cn(
                         "z-10 relative",
-                        isActive ? "text-white font-semibold" : "text-white/90"
+                        isActive 
+                          ? (theme === "dark" ? "text-[#4ade80] font-semibold" : "text-emerald-700 font-semibold")
+                          : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                       )}>
                         {item.title}
                       </span>
@@ -327,6 +382,7 @@ export const DashboardSidebar = AdminSidebar;
 export function AdminSidebarMobile() {
   const pathname = usePathname();
   const { logout } = useAuth();
+  const { theme } = useTheme();
 
   const handleLogout = async () => {
     await logout();
@@ -339,7 +395,10 @@ export function AdminSidebarMobile() {
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-64 p-0 bg-[#0f2e1f] border-r border-[#1a3d2a]">
+      <SheetContent side="left" className={cn(
+        "w-64 p-0 border-r",
+        theme === "dark" ? "bg-[#0f2e1f] border-[#1a3d2a]" : "bg-slate-50 border-slate-200"
+      )}>
         <SheetHeader className="sr-only">
           <SheetTitle>Navigation Menu</SheetTitle>
           <SheetDescription>Admin dashboard navigation menu</SheetDescription>
@@ -348,21 +407,36 @@ export function AdminSidebarMobile() {
           {/* Logo */}
           <div className="flex items-center gap-3 px-6 py-6">
             <div className="flex items-center justify-center flex-shrink-0">
-              <div className="text-4xl font-bold text-white leading-none tracking-tight">
+              <div className={cn(
+                "text-4xl font-bold leading-none tracking-tight",
+                theme === "dark" ? "text-white" : "text-slate-900"
+              )}>
                 <span className="inline-block">D</span>
-                <span className="inline-block text-[#4ade80] ml-0.5">=</span>
+                <span className={cn(
+                  "inline-block ml-0.5",
+                  theme === "dark" ? "text-[#4ade80]" : "text-emerald-600"
+                )}>=</span>
               </div>
             </div>
             <div>
-              <h2 className="font-bold text-lg leading-tight text-white">DriveElite</h2>
-              <p className="text-xs text-white/60">Admin Panel</p>
+              <h2 className={cn(
+                "font-bold text-lg leading-tight",
+                theme === "dark" ? "text-white" : "text-slate-900"
+              )}>Xpensio</h2>
+              <p className={cn(
+                "text-xs",
+                theme === "dark" ? "text-white/60" : "text-slate-600"
+              )}>Admin Panel</p>
             </div>
           </div>
 
           {/* Main Navigation */}
           <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
             <div className="px-3 py-2 mb-2">
-              <p className="text-xs font-semibold text-white uppercase tracking-wider">MENU</p>
+              <p className={cn(
+                "text-xs font-semibold uppercase tracking-wider",
+                theme === "dark" ? "text-white" : "text-slate-700"
+              )}>MENU</p>
             </div>
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -376,27 +450,42 @@ export function AdminSidebarMobile() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                    "hover:bg-white/5",
-                    isActive ? "text-white" : "text-white"
+                    "relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200 rounded-md",
+                    theme === "dark" ? "hover:bg-white/10" : "hover:bg-emerald-50",
+                    isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
+                    isActive 
+                      ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                      : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                   )}
                 >
                   {isActive && (
-                    <div className="absolute -left-3 top-0 bottom-0 w-1 bg-[#4ade80] rounded-r" />
+                    <div className={cn(
+                      "absolute -left-3 top-0 bottom-0 w-1 rounded-r",
+                      theme === "dark" ? "bg-[#4ade80]" : "bg-emerald-600"
+                    )} />
                   )}
                   <Icon className={cn(
                     "h-5 w-5 flex-shrink-0 transition-colors",
-                    isActive ? "text-[#4ade80]" : "text-white"
+                    isActive 
+                      ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                      : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                   )} />
-                  <span className="flex-1">{item.title}</span>
+                  <span className={cn(
+                    "flex-1",
+                    isActive && "font-semibold"
+                  )}>{item.title}</span>
                   {item.badge && (
                     <Badge 
                       variant="secondary"
                       className={cn(
                         "text-xs font-semibold px-2 py-0.5 h-5 min-w-[20px] flex items-center justify-center",
                         isActive 
-                          ? "bg-[#4ade80]/20 text-[#4ade80] border-0" 
-                          : "bg-white/10 text-white/80"
+                          ? (theme === "dark" 
+                              ? "bg-[#4ade80]/20 text-[#4ade80] border-0" 
+                              : "bg-emerald-100 text-emerald-700 border-0")
+                          : (theme === "dark" 
+                              ? "bg-white/10 text-white/80" 
+                              : "bg-slate-200 text-slate-600")
                       )}
                     >
                       {item.badge}
@@ -408,8 +497,14 @@ export function AdminSidebarMobile() {
           </nav>
 
           {/* General Section */}
-          <div className="px-3 py-4 border-t border-[#1a3d2a]">
-            <p className="px-3 py-2 text-xs font-semibold text-white/60 uppercase tracking-wider mb-2">
+          <div className={cn(
+            "px-3 py-4 border-t",
+            theme === "dark" ? "border-[#1a3d2a]" : "border-slate-200"
+          )}>
+            <p className={cn(
+              "px-3 py-2 text-xs font-semibold uppercase tracking-wider mb-2",
+              theme === "dark" ? "text-white/60" : "text-slate-600"
+            )}>
               General
             </p>
             <div className="space-y-0.5">
@@ -424,7 +519,10 @@ export function AdminSidebarMobile() {
                       key={item.title}
                       variant="ghost"
                       className={cn(
-                        "w-full justify-start text-white hover:text-white hover:bg-white/5 transition-all duration-200 gap-3 px-3 py-2.5"
+                        "w-full justify-start transition-all duration-200 gap-3 px-3 py-2.5",
+                        theme === "dark" 
+                          ? "text-white hover:text-white hover:bg-white/5" 
+                          : "text-slate-700 hover:text-slate-900 hover:bg-slate-200/50"
                       )}
                       onClick={handleLogout}
                     >
@@ -439,19 +537,29 @@ export function AdminSidebarMobile() {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                      "hover:bg-white/5",
-                      isActive ? "text-white" : "text-white"
+                      "relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200 rounded-md",
+                      theme === "dark" ? "hover:bg-white/10" : "hover:bg-emerald-50",
+                      isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
+                      isActive 
+                        ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                        : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                     )}
                   >
                     {isActive && (
-                      <div className="absolute -left-3 top-0 bottom-0 w-1 bg-[#4ade80]" />
+                      <div className={cn(
+                        "absolute -left-3 top-0 bottom-0 w-1",
+                        theme === "dark" ? "bg-[#4ade80]" : "bg-emerald-600"
+                      )} />
                     )}
                     <Icon className={cn(
                       "h-5 w-5",
-                      isActive ? "text-[#4ade80]" : "text-white"
+                      isActive 
+                        ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                        : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
                     )} />
-                    <span>{item.title}</span>
+                    <span className={cn(
+                      isActive && "font-semibold"
+                    )}>{item.title}</span>
                   </Link>
                 );
               })}

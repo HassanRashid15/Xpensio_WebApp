@@ -55,7 +55,7 @@ interface User {
   lastName: string;
   name?: string; // Computed full name for backward compatibility
   email: string;
-  role: "admin" | "user" | "HR";
+  role: "admin" | "user" | "HR" | "superadmin";
   isVerified: boolean;
   isActive?: boolean;
   createdAt: string;
@@ -88,7 +88,7 @@ const UsersPage = () => {
     firstName: "",
     lastName: "",
     email: "",
-    role: "admin" as "admin" | "HR",
+    role: "admin" as "admin" | "HR" | "superadmin",
     isVerified: false,
   });
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -98,30 +98,42 @@ const UsersPage = () => {
     lastName: "",
     email: "",
     password: "",
-    role: "admin" as "admin",
+    role: "admin" as "admin" | "HR" | "superadmin",
   });
 
   useEffect(() => {
-    if (user?.role !== "admin") {
+    if (user?.role !== "admin" && user?.role !== "superadmin") {
       router.push("/admin");
       return;
     }
     fetchUsers();
   }, [user, router, page, search, roleFilter, verifiedFilter, activeFilter]);
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (overrideParams?: {
+    page?: number;
+    search?: string;
+    roleFilter?: string;
+    verifiedFilter?: string;
+    activeFilter?: string;
+  }) => {
     try {
       setLoading(true);
+      const currentPage = overrideParams?.page ?? page;
+      const currentSearch = overrideParams?.search ?? search;
+      const currentRoleFilter = overrideParams?.roleFilter ?? roleFilter;
+      const currentVerifiedFilter = overrideParams?.verifiedFilter ?? verifiedFilter;
+      const currentActiveFilter = overrideParams?.activeFilter ?? activeFilter;
+
       const params = new URLSearchParams({
-        page: page.toString(),
+        page: currentPage.toString(),
         limit: "20",
       });
-      if (search) params.append("search", search);
-      if (roleFilter !== "all") params.append("role", roleFilter);
-      if (verifiedFilter !== "all")
-        params.append("isVerified", verifiedFilter === "verified" ? "true" : "false");
-      if (activeFilter !== "all")
-        params.append("isActive", activeFilter === "active" ? "true" : "false");
+      if (currentSearch) params.append("search", currentSearch);
+      if (currentRoleFilter !== "all") params.append("role", currentRoleFilter);
+      if (currentVerifiedFilter !== "all")
+        params.append("isVerified", currentVerifiedFilter === "verified" ? "true" : "false");
+      if (currentActiveFilter !== "all")
+        params.append("isActive", currentActiveFilter === "active" ? "true" : "false");
 
       const response = await fetch(`/api/admin/users?${params}`);
       if (response.ok) {
@@ -143,13 +155,19 @@ const UsersPage = () => {
 
   const handleEdit = (user: User) => {
     setEditingUser(user);
-    // If user has "user" role, default to "admin" since edit form only allows "admin" or "HR"
-    const editRole = user.role === "user" ? "admin" : (user.role === "HR" ? "HR" : "admin");
+    // Map user role to editable role (preserve superadmin, map user to admin)
+    const editRole = user.role === "user" 
+      ? "admin" 
+      : (user.role === "superadmin" 
+        ? "superadmin" 
+        : (user.role === "HR" 
+          ? "HR" 
+          : "admin"));
     setEditForm({
       firstName: user.firstName,
       lastName: user.lastName,
       email: user.email,
-      role: editRole as "admin" | "HR",
+      role: editRole as "admin" | "HR" | "superadmin",
       isVerified: user.isVerified,
     });
     setEditDialogOpen(true);
@@ -290,7 +308,20 @@ const UsersPage = () => {
           password: "",
           role: "admin",
         });
-        fetchUsers();
+        // Reset filters to show all users including the newly created one
+        setSearch("");
+        setRoleFilter("all");
+        setVerifiedFilter("all");
+        setActiveFilter("all");
+        setPage(1);
+        // Explicitly fetch users with reset filters to ensure the new user appears
+        fetchUsers({
+          page: 1,
+          search: "",
+          roleFilter: "all",
+          verifiedFilter: "all",
+          activeFilter: "all",
+        });
       } else {
         const error = await response.json();
         toast({
@@ -336,7 +367,7 @@ const UsersPage = () => {
 
   return (
     <div className="min-h-screen bg-muted/30">
-      <header className="border-b border-border bg-background">
+      {/* <header className="border-b border-border bg-background">
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center space-x-2">
             <Wallet className="h-6 w-6 text-primary" />
@@ -349,7 +380,7 @@ const UsersPage = () => {
             </Button>
           </Link>
         </div>
-      </header>
+      </header> */}
 
       <main className="container py-8">
         <div className="mb-8">
@@ -362,7 +393,7 @@ const UsersPage = () => {
           <CardContent className="pt-6">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1">
-                <div className="relative">
+                {/* <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search by name or email..."
@@ -373,7 +404,7 @@ const UsersPage = () => {
                     }}
                     className="pl-10"
                   />
-                </div>
+                </div> */}
               </div>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
                 <SelectTrigger className="w-[150px]">
@@ -381,6 +412,9 @@ const UsersPage = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Roles</SelectItem>
+                  {user?.role === "superadmin" && (
+                    <SelectItem value="superadmin">Super Admin</SelectItem>
+                  )}
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="HR">HR</SelectItem>
                   <SelectItem value="user">User</SelectItem>
@@ -450,16 +484,29 @@ const UsersPage = () => {
                           </TableCell>
                           <TableCell>
                             <Badge
-                              variant={userItem.role === "admin" || userItem.role === "HR" ? "default" : "secondary"}
+                              variant={
+                                userItem.role === "superadmin" 
+                                  ? "default" 
+                                  : userItem.role === "admin" || userItem.role === "HR" 
+                                    ? "default" 
+                                    : "secondary"
+                              }
+                              className={
+                                userItem.role === "superadmin"
+                                  ? "bg-purple-600 hover:bg-purple-700 text-white"
+                                  : ""
+                              }
                             >
-                              {userItem.role === "admin" ? (
+                              {userItem.role === "superadmin" ? (
+                                <Shield className="h-3 w-3 mr-1" />
+                              ) : userItem.role === "admin" ? (
                                 <Shield className="h-3 w-3 mr-1" />
                               ) : userItem.role === "HR" ? (
                                 <Users className="h-3 w-3 mr-1" />
                               ) : (
                                 <Users className="h-3 w-3 mr-1" />
                               )}
-                              {userItem.role}
+                              {userItem.role === "superadmin" ? "Super Admin" : userItem.role}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -636,7 +683,7 @@ const UsersPage = () => {
                 <Label htmlFor="role">Role</Label>
                 <Select
                   value={editForm.role}
-                  onValueChange={(value: "admin" | "HR") =>
+                  onValueChange={(value: "admin" | "HR" | "superadmin") =>
                     setEditForm({ ...editForm, role: value })
                   }
                 >
@@ -644,6 +691,9 @@ const UsersPage = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    {user?.role === "superadmin" && (
+                      <SelectItem value="superadmin">Super Admin</SelectItem>
+                    )}
                     <SelectItem value="admin">Admin</SelectItem>
                     <SelectItem value="HR">HR</SelectItem>
                   </SelectContent>
@@ -738,7 +788,7 @@ const UsersPage = () => {
                 <Label htmlFor="addRole">Role</Label>
                 <Select
                   value={addForm.role}
-                  onValueChange={(value: "admin") =>
+                  onValueChange={(value: "admin" | "HR" | "superadmin") =>
                     setAddForm({ ...addForm, role: value })
                   }
                 >
@@ -746,7 +796,11 @@ const UsersPage = () => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
+                    {user?.role === "superadmin" && (
+                      <SelectItem value="superadmin">Super Admin</SelectItem>
+                    )}
                     <SelectItem value="admin">Admin</SelectItem>
+                    <SelectItem value="HR">HR</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

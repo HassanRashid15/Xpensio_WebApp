@@ -28,7 +28,7 @@ interface UserProfile {
   firstName: string;
   lastName: string;
   email: string;
-  role: "admin" | "user";
+  role: "admin" | "user" | "HR" | "superadmin";
   isVerified: boolean;
   twoFactorEnabled: boolean;
   createdAt: string;
@@ -330,10 +330,32 @@ const ProfilePage = () => {
                   </Label>
                   <div>
                     <Badge
-                      variant={profile.role === "admin" ? "default" : "secondary"}
-                      className="text-sm"
+                      variant={
+                        profile.role === "superadmin"
+                          ? "default"
+                          : profile.role === "admin"
+                            ? "default"
+                            : "secondary"
+                      }
+                      className={
+                        profile.role === "superadmin"
+                          ? "bg-purple-600 hover:bg-purple-700 text-white text-sm"
+                          : "text-sm"
+                      }
                     >
-                      {profile.role === "admin" ? "Administrator" : "User"}
+                      {profile.role === "superadmin" ? (
+                        <>
+                          <Shield className="h-3 w-3 mr-1" />
+                          Super Admin
+                        </>
+                      ) : profile.role === "admin" ? (
+                        <>
+                          <Shield className="h-3 w-3 mr-1" />
+                          Administrator
+                        </>
+                      ) : (
+                        "User"
+                      )}
                     </Badge>
                   </div>
                 </div>

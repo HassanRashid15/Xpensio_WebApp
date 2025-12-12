@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
-import type { Theme } from "@/app/actions/theme";
+import type { Theme } from "@/actions/theme";
 
 export function Providers({ children, initialTheme }: { children: React.ReactNode; initialTheme?: Theme | null }) {
   const [queryClient] = useState(() => new QueryClient());
