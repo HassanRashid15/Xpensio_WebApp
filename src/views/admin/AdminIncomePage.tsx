@@ -99,10 +99,7 @@ export default function AdminIncomePage() {
   });
 
   useEffect(() => {
-    if (user?.role !== "admin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access income management
     fetchIncome();
   }, [user, router, selectedMonth, selectedYear, showAll]);
 

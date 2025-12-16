@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -28,12 +29,17 @@ import { Badge } from "@/components/ui/badge";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useFeatures } from "@/hooks/useFeatures";
+import { FEATURES } from "@/lib/features";
+import { Lock } from "lucide-react";
+import SubscriptionRequestModal from "@/components/SubscriptionRequestModal";
 
 interface NavItem {
   title: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
+  feature?: string; // Feature key that controls access
 }
 
 const navItems: NavItem[] = [
@@ -41,21 +47,31 @@ const navItems: NavItem[] = [
     title: "Expenses",
     href: "/expenses",
     icon: TrendingDown,
+    feature: FEATURES.EXPENSE_TRACKING, // Requires subscription
   },
   {
     title: "Income",
     href: "/income",
     icon: TrendingUp,
+    feature: FEATURES.INCOME_TRACKING, // Requires subscription
   },
   {
     title: "Budgets",
     href: "/budgets",
     icon: Wallet,
+    feature: FEATURES.BASIC_BUDGET, // Requires subscription
   },
   {
     title: "Reports",
     href: "/reports",
     icon: BarChart3,
+    feature: FEATURES.BASIC_REPORTS, // Requires subscription
+  },
+  {
+    title: "Monthly Reports",
+    href: "/reports/monthly",
+    icon: FileText,
+    feature: FEATURES.MONTHLY_REPORTS, // Growth plan feature
   },
 ];
 
@@ -65,11 +81,11 @@ const generalItems: NavItem[] = [
     href: "/settings",
     icon: Settings,
   },
-  {
-    title: "Help",
-    href: "/help",
-    icon: HelpCircle,
-  },
+  // {
+  //   title: "Help",
+  //   href: "/help",
+  //   icon: HelpCircle,
+  // },
   {
     title: "Logout",
     href: "#",
@@ -82,6 +98,9 @@ export function AdminSidebar() {
   const { logout, user } = useAuth();
   const { isCollapsed, closeMobileSidebar } = useSidebar();
   const { theme } = useTheme();
+  const { hasFeature, getRequiredPlan, planDisplayName, plan } = useFeatures();
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<"starter" | "growth" | null>(null);
 
   const handleLogout = async () => {
     await logout();
@@ -142,18 +161,27 @@ export function AdminSidebar() {
             const Icon = item.icon;
             // Match exact or sub-paths
             const isActive = pathname === item.href || pathname?.startsWith(item.href + "/");
+            const hasAccess = !item.feature || hasFeature(item.feature);
+            const requiredPlan = item.feature ? getRequiredPlan(item.feature) : null;
             
             const linkContent = (
               <div key={item.href} className="relative" style={{ overflow: 'visible' }}>
                 <Link
-                  href={item.href}
-                  onClick={closeMobileSidebar}
+                  href={hasAccess ? item.href : "/pricing"}
+                  onClick={(e) => {
+                    if (!hasAccess) {
+                      e.preventDefault();
+                      return;
+                    }
+                    closeMobileSidebar();
+                  }}
                   className={cn(
                     "relative flex items-center text-sm font-medium transition-all duration-200 rounded-md",
                     theme === "dark" 
                       ? "hover:bg-white/15 active:bg-white/20" 
                       : "hover:bg-emerald-50 active:bg-emerald-100",
                     isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
+                    !hasAccess && "opacity-60 cursor-not-allowed",
                     isCollapsed ? "justify-center px-3 py-3 w-full" : "gap-3 px-3 py-2.5"
                   )}
                 >
@@ -172,13 +200,21 @@ export function AdminSidebar() {
                     />
                   )}
                 {Icon && (
-                  <Icon className={cn(
-                    "flex-shrink-0 transition-colors z-10 relative h-5 w-5",
-                    isActive 
-                      ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
-                      : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
-                    isCollapsed && "mx-auto"
-                  )} />
+                  <div className="relative flex-shrink-0">
+                    <Icon className={cn(
+                      "transition-colors z-10 relative h-5 w-5",
+                      isActive 
+                        ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                        : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
+                      isCollapsed && "mx-auto"
+                    )} />
+                    {isCollapsed && !hasAccess && (
+                      <Lock className={cn(
+                        "absolute -top-1 -right-1 h-3 w-3 z-20",
+                        theme === "dark" ? "text-yellow-400" : "text-yellow-600"
+                      )} />
+                    )}
+                  </div>
                 )}
                 {!isCollapsed && (
                   <>
@@ -190,6 +226,12 @@ export function AdminSidebar() {
                     )}>
                       {item.title}
                     </span>
+                    {!hasAccess && (
+                      <Lock className={cn(
+                        "h-3.5 w-3.5 z-10 relative flex-shrink-0",
+                        theme === "dark" ? "text-yellow-400" : "text-yellow-600"
+                      )} />
+                    )}
                     {item.badge && (
                       <Badge 
                         variant="secondary"
@@ -221,6 +263,11 @@ export function AdminSidebar() {
                   </TooltipTrigger>
                   <TooltipContent side="right" className="ml-2">
                     <p>{item.title}</p>
+                    {!hasAccess && requiredPlan && (
+                      <p className="text-xs text-muted-foreground">
+                        Requires {requiredPlan === "growth" ? "Growth" : "Starter"} plan
+                      </p>
+                    )}
                     {item.badge && <p className="text-xs text-muted-foreground">{item.badge} items</p>}
                   </TooltipContent>
                 </Tooltip>
@@ -272,14 +319,14 @@ export function AdminSidebar() {
             )}
           </div>
         )}
-        {!isCollapsed && (
+        {/* {!isCollapsed && (
           <p className={cn(
             "px-3 py-2 text-xs font-semibold uppercase tracking-wider mb-2",
             theme === "dark" ? "text-white/60" : "text-slate-600"
           )}>
             General
           </p>
-        )}
+        )} */}
         <div className="space-y-0.5">
           <TooltipProvider delayDuration={0}>
             {generalItems.map((item) => {
@@ -371,6 +418,30 @@ export function AdminSidebar() {
           </TooltipProvider>
         </div>
       </div>
+
+      {/* Subscription Request Modal */}
+      {selectedPlan && (
+        <SubscriptionRequestModal
+          isOpen={subscriptionModalOpen}
+          onClose={() => {
+            setSubscriptionModalOpen(false);
+            setSelectedPlan(null);
+          }}
+          plan={{
+            name: selectedPlan === "starter" ? "Starter" : "Growth",
+            planId: selectedPlan,
+            price: selectedPlan === "starter" ? 25 : 50,
+          }}
+          currentPlan={plan ? {
+            planId: plan,
+            price: plan === "starter" ? 25 : 50,
+          } : null}
+          onSuccess={() => {
+            setSubscriptionModalOpen(false);
+            setSelectedPlan(null);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -383,6 +454,7 @@ export function AdminSidebarMobile() {
   const pathname = usePathname();
   const { logout } = useAuth();
   const { theme } = useTheme();
+  const { hasFeature, getRequiredPlan } = useFeatures();
 
   const handleLogout = async () => {
     await logout();
@@ -444,15 +516,23 @@ export function AdminSidebarMobile() {
               const isActive = item.href === "/admin" 
                 ? pathname === item.href
                 : pathname === item.href || pathname?.startsWith(item.href + "/");
+              const hasAccess = !item.feature || hasFeature(item.feature);
+              const requiredPlan = item.feature ? getRequiredPlan(item.feature) : null;
               
               return (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={hasAccess ? item.href : "/pricing"}
+                  onClick={(e) => {
+                    if (!hasAccess) {
+                      e.preventDefault();
+                    }
+                  }}
                   className={cn(
                     "relative flex items-center gap-3 px-3 py-2.5 text-sm font-medium transition-all duration-200 rounded-md",
                     theme === "dark" ? "hover:bg-white/10" : "hover:bg-emerald-50",
                     isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
+                    !hasAccess && "opacity-60 cursor-not-allowed",
                     isActive 
                       ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
                       : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900")
@@ -474,6 +554,12 @@ export function AdminSidebarMobile() {
                     "flex-1",
                     isActive && "font-semibold"
                   )}>{item.title}</span>
+                  {!hasAccess && (
+                    <Lock className={cn(
+                      "h-3.5 w-3.5 flex-shrink-0",
+                      theme === "dark" ? "text-yellow-400" : "text-yellow-600"
+                    )} />
+                  )}
                   {item.badge && (
                     <Badge 
                       variant="secondary"
@@ -501,12 +587,12 @@ export function AdminSidebarMobile() {
             "px-3 py-4 border-t",
             theme === "dark" ? "border-[#1a3d2a]" : "border-slate-200"
           )}>
-            <p className={cn(
+            {/* <p className={cn(
               "px-3 py-2 text-xs font-semibold uppercase tracking-wider mb-2",
               theme === "dark" ? "text-white/60" : "text-slate-600"
             )}>
               General
-            </p>
+            </p> */}
             <div className="space-y-0.5">
               {generalItems.map((item) => {
                 const Icon = item.icon;

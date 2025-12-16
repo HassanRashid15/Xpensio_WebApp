@@ -53,19 +53,20 @@ const AnalyticsPage = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user?.role !== "admin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access analytics
     fetchAnalytics();
   }, [user, router]);
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch("/api/admin/analytics/overview");
+      const response = await fetch("/api/admin/analytics/overview", {
+        credentials: "include", // Ensure cookies are sent for authentication
+      });
       if (response.ok) {
         const data = await response.json();
         setAnalytics(data);
+      } else if (response.status === 403) {
+        console.error("Access denied: Admin privileges required");
       }
     } catch (error) {
       console.error("Failed to fetch analytics:", error);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getCurrentUser, isAdmin } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import ProfilePage from "@/views/ProfilePage";
 
 export const metadata: Metadata = {
@@ -20,11 +20,7 @@ export default async function AdminProfile() {
     redirect("/auth/login");
   }
 
-  // Redirect if not admin or superadmin
-  if (!isAdmin(currentUser)) {
-    redirect("/admin");
-  }
-
+  // All authenticated users can access their profile
   return <ProfilePage />;
 }
 

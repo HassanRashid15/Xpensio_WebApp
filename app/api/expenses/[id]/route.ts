@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import Expense from "@/models/Expense";
+import { checkBudgetAlerts } from "@/lib/budget-alerts";
 
 // GET - Get a single expense
 export async function GET(
@@ -53,6 +54,9 @@ export async function PUT(
     await connectToDatabase();
     const { id } = await params;
 
+    const expenseDate = date ? new Date(date) : new Date();
+    const updatedCategory = category || undefined;
+
     const expense = await Expense.findOneAndUpdate(
       { _id: id, userId: currentUser.userId },
       {
@@ -61,7 +65,7 @@ export async function PUT(
         ...(category && { category }),
         ...(tags !== undefined && { tags }),
         ...(receiptUrl !== undefined && { receiptUrl }),
-        ...(date && { date: new Date(date) }),
+        ...(date && { date: expenseDate }),
         ...(paymentMethod !== undefined && { paymentMethod }),
       },
       { new: true, runValidators: true }
@@ -69,6 +73,13 @@ export async function PUT(
 
     if (!expense) {
       return NextResponse.json({ error: "Expense not found" }, { status: 404 });
+    }
+
+    // Check budget alerts if category was updated (non-blocking)
+    if (updatedCategory) {
+      checkBudgetAlerts(currentUser.userId, updatedCategory, expenseDate).catch((err) => {
+        console.error("Budget alert check failed:", err);
+      });
     }
 
     return NextResponse.json({ expense });

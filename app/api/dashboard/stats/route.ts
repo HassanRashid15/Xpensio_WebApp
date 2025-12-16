@@ -194,6 +194,86 @@ export async function GET(request: NextRequest) {
     // 15. Cash Flow
     const cashFlow = totalIncome - totalExpense;
 
+    // 16. Advanced Analytics - Category Spending Trends (last 6 months)
+    const categoryTrends: { [category: string]: Array<{ month: number; year: number; amount: number }> } = {};
+    const topCategories = Object.entries(expenseByCategory)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 5)
+      .map(([cat]) => cat);
+
+    for (let i = 5; i >= 0; i--) {
+      const trendDate = new Date(targetYear, targetMonth - 1 - i, 1);
+      const trendMonth = trendDate.getMonth() + 1;
+      const trendYear = trendDate.getFullYear();
+      const trendStart = new Date(trendYear, trendMonth - 1, 1);
+      const trendEnd = new Date(trendYear, trendMonth, 0, 23, 59, 59);
+
+      topCategories.forEach((category) => {
+        if (!categoryTrends[category]) {
+          categoryTrends[category] = [];
+        }
+        const categoryExpenses = allExpenses
+          .filter((e) => {
+            const eDate = new Date(e.date);
+            return e.category === category && eDate >= trendStart && eDate <= trendEnd;
+          })
+          .reduce((sum, e) => sum + e.amount, 0);
+        
+        categoryTrends[category].push({
+          month: trendMonth,
+          year: trendYear,
+          amount: categoryExpenses,
+        });
+      });
+    }
+
+    // 17. Financial Health Score (0-100)
+    // Based on: savings rate, budget adherence, spending consistency
+    let healthScore = 0;
+    if (savingsRate > 0) healthScore += 40; // Good savings
+    if (savingsRate > 20) healthScore += 20; // Excellent savings
+    if (savingsRate < 0) healthScore -= 20; // Negative savings
+    
+    // Budget adherence
+    const budgetsOverLimit = remainingBudget.filter((b) => b.isOverBudget).length;
+    const totalBudgets = remainingBudget.length;
+    if (totalBudgets > 0) {
+      const budgetAdherence = ((totalBudgets - budgetsOverLimit) / totalBudgets) * 100;
+      healthScore += (budgetAdherence / 100) * 30;
+    } else {
+      healthScore += 15; // No budgets set, neutral score
+    }
+    
+    // Spending consistency (lower variance = better)
+    if (monthlyTrend.length >= 3) {
+      const expenses = monthlyTrend.map((t) => t.expense);
+      const avgExpense = expenses.reduce((a, b) => a + b, 0) / expenses.length;
+      const variance = expenses.reduce((sum, exp) => sum + Math.pow(exp - avgExpense, 2), 0) / expenses.length;
+      const stdDev = Math.sqrt(variance);
+      const coefficientOfVariation = avgExpense > 0 ? (stdDev / avgExpense) * 100 : 0;
+      
+      if (coefficientOfVariation < 20) healthScore += 10; // Very consistent
+      else if (coefficientOfVariation < 40) healthScore += 5; // Moderately consistent
+    }
+    
+    healthScore = Math.max(0, Math.min(100, Math.round(healthScore)));
+
+    // 18. Top Spending Categories (with percentage)
+    const topSpendingCategories = Object.entries(expenseByCategory)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 5)
+      .map(([category, amount]) => ({
+        category,
+        amount,
+        percentage: totalExpense > 0 ? (amount / totalExpense) * 100 : 0,
+      }));
+
+    // 19. Income vs Expense Ratio
+    const incomeExpenseRatio = totalExpense > 0 ? totalIncome / totalExpense : 0;
+
+    // 20. Projected Monthly Savings (based on average)
+    const projectedMonthlySavings = averageMonthlyIncome - (totalExpense / monthsDiff);
+
     // Recent transactions (last 10)
     const recentExpenses = expenses
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
@@ -238,6 +318,13 @@ export async function GET(request: NextRequest) {
         amount: incomeBySource[highestIncomeSource] || 0,
       },
       cashFlow,
+      
+      // Advanced Analytics (Growth Plan)
+      categoryTrends,
+      financialHealthScore: healthScore,
+      topSpendingCategories,
+      incomeExpenseRatio: Math.round(incomeExpenseRatio * 100) / 100,
+      projectedMonthlySavings: Math.round(projectedMonthlySavings * 100) / 100,
       
       // Recent
       recentTransactions,

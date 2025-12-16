@@ -20,11 +20,7 @@ export default async function AdminUsers() {
     redirect("/auth/login");
   }
 
-  // Redirect if not admin
-  if (currentUser.role !== "admin") {
-    redirect("/admin");
-  }
-
+  // All authenticated users can access user management
   return <UsersPage />;
 }
 

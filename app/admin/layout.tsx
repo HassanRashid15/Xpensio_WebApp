@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { Settings, User, LogOut, Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { useFeatures } from "@/hooks/useFeatures";
+import SubscriptionLockOverlay from "@/components/SubscriptionLockOverlay";
 
 export default function AdminLayout({
   children,
@@ -27,6 +29,7 @@ export default function AdminLayout({
 }) {
   const { user, logout, isLoading } = useAuth();
   const router = useRouter();
+  const { isSubscribed } = useFeatures();
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -34,10 +37,7 @@ export default function AdminLayout({
       router.push("/auth/login");
       return;
     }
-    // Redirect if not admin or superadmin
-    if (!isLoading && user && user.role !== "admin" && user.role !== "superadmin") {
-      router.push("/admin");
-    }
+    // All authenticated users can access admin routes (per AuthContext: "all users use admin dashboard")
   }, [user, isLoading, router]);
 
   // Show loading while checking auth
@@ -52,8 +52,8 @@ export default function AdminLayout({
     );
   }
 
-  // Don't render if not authenticated or not admin/superadmin (will redirect)
-  if (!user || (user.role !== "admin" && user.role !== "superadmin")) {
+  // Don't render if not authenticated (will redirect)
+  if (!user) {
     return null;
   }
 
@@ -79,6 +79,13 @@ export default function AdminLayout({
       <AdminLayoutContent user={user} logout={logout} menuItems={menuItems} getInitials={getInitials}>
         {children}
       </AdminLayoutContent>
+      {/* Subscription Lock Overlay - Show for admins without subscription */}
+      {user && (
+        <SubscriptionLockOverlay
+          userRole={user.role}
+          hasActiveSubscription={isSubscribed}
+        />
+      )}
     </SidebarProvider>
   );
 }
@@ -122,7 +129,7 @@ function AdminLayoutContent({
       {/* Desktop Sidebar - Hidden on mobile */}
       <aside
         className={cn(
-          "hidden md:flex fixed left-0 top-0 z-10 h-screen bg-[#0f2e1f] border-r border-[#1a3d2a] transition-all duration-200 ease-linear",
+          "hidden md:flex fixed left-0 top-0 z-10 h-screen bg-[#0f2e1f] transition-all duration-200 ease-linear",
           isCollapsed ? "w-20" : "w-64"
         )}
       >
@@ -174,13 +181,14 @@ function AdminLayoutContent({
                       {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium hidden lg:inline-block truncate max-w-[120px]">
+                  {/* <span className="text-sm font-medium hidden lg:inline-block truncate max-w-[120px]">
                     {user.name.split(" ")[0]}
-                  </span>
+                  </span> */}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <div className="flex items-center justify-start gap-2 p-2">
+                  
                   <div className="flex flex-col space-y-1 leading-none">
                     <p className="font-medium truncate">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>

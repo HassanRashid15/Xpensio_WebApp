@@ -97,10 +97,7 @@ export default function AdminBudgetsPage() {
   });
 
   useEffect(() => {
-    if (user?.role !== "admin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access budgets management
     fetchBudgets();
   }, [user, router, selectedMonth, selectedYear, showAll]);
 

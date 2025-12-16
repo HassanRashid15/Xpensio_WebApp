@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { checkFeature } from "@/lib/route-protection";
+import { FEATURES } from "@/lib/features";
 import AdminExpensesPage from "@/views/admin/AdminExpensesPage";
+import PageLockOverlay from "@/components/PageLockOverlay";
 
 export const metadata: Metadata = {
   title: "Admin - Expenses Management",
@@ -13,19 +14,15 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminExpenses() {
-  const currentUser = await getCurrentUser();
+  // Check feature access (allows page to show with lock overlay)
+  const { hasAccess } = await checkFeature(FEATURES.EXPENSE_TRACKING);
 
-  // Redirect if not authenticated
-  if (!currentUser) {
-    redirect("/auth/login");
-  }
-
-  // Redirect if not admin
-  if (currentUser.role !== "admin") {
-    redirect("/admin");
-  }
-
-  return <AdminExpensesPage />;
+  return (
+    <>
+      <AdminExpensesPage />
+      {!hasAccess && <PageLockOverlay featureName="Expense Management" />}
+    </>
+  );
 }
 
 

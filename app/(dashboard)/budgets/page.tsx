@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { checkSubscription } from "@/lib/route-protection";
 import BudgetsPage from "@/views/BudgetsPage";
+import PageLockOverlay from "@/components/PageLockOverlay";
 
 export const metadata: Metadata = {
   title: "Budgets",
@@ -9,14 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default async function Budgets() {
-  const currentUser = await getCurrentUser();
+  // Check subscription status (allows page to show with lock overlay)
+  const { hasSubscription } = await checkSubscription();
 
-  // Redirect if not authenticated
-  if (!currentUser) {
-    redirect("/auth/login");
-  }
-
-  return <BudgetsPage />;
+  return (
+    <>
+      <BudgetsPage />
+      {!hasSubscription && <PageLockOverlay featureName="Budget Planning" />}
+    </>
+  );
 }
 
 

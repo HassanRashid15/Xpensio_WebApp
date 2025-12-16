@@ -127,9 +127,9 @@ export const SiteHeader = () => {
                       {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium hidden lg:inline-block">
+                  {/* <span className="text-sm font-medium hidden lg:inline-block">
                     {user.name.split(" ")[0]}
-                  </span>
+                  </span> */}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

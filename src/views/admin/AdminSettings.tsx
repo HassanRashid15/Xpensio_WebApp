@@ -275,13 +275,22 @@ const AdminSettings = () => {
       });
 
       if (response.ok) {
-        toast({
-          title: "Account Deleted",
-          description: "Your account has been deleted permanently. You will be logged out.",
-        });
-        // Logout and redirect to login page
-        await logout();
-        router.push("/auth/login");
+        const data = await response.json();
+        if (data.requiresApproval) {
+          toast({
+            title: "Approval Request Created",
+            description: data.message || "Superadmin will review your deactivation request within 24 hours.",
+          });
+          setShowDeactivateDialog(false);
+        } else {
+          toast({
+            title: "Account Deleted",
+            description: "Your account has been deleted permanently. You will be logged out.",
+          });
+          // Logout and redirect to login page
+          await logout();
+          router.push("/auth/login");
+        }
       } else {
         const error = await response.json();
         toast({
@@ -328,13 +337,21 @@ const AdminSettings = () => {
 
       {/* Settings Content */}
       <main className="container py-8 max-w-4xl">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Settings</h1>
-          <p className="text-muted-foreground">Manage your account security settings</p>
-        </div>
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Admin Settings</h1>
+            <p className="text-muted-foreground">Manage your admin account and features</p>
+          </div>
 
-        {/* Theme Settings Card */}
-        <Card className="mb-6">
+
+          {/* Security Settings */}
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-2">Security Settings</h2>
+            <p className="text-muted-foreground">Manage your account security preferences</p>
+          </div>
+
+          {/* Theme Settings Card */}
+          <Card className="mb-6">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
@@ -376,11 +393,11 @@ const AdminSettings = () => {
               </AlertDescription>
             </Alert>
           </CardContent>
-        </Card>
+          </Card>
 
-        {/* Two-Factor Authentication Card */}
-        <Card>
-          <CardHeader>
+          {/* Two-Factor Authentication Card */}
+          <Card>
+            <CardHeader>
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
@@ -410,8 +427,8 @@ const AdminSettings = () => {
                 />
               </div>
             </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
+            </CardHeader>
+            <CardContent className="space-y-4">
             {twoFactorStatus.twoFactorEnabled ? (
               <>
                 <Alert>
@@ -445,12 +462,12 @@ const AdminSettings = () => {
                 </AlertDescription>
               </Alert>
             )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
-        {/* Deactivate Account Card */}
-        <Card className="border-destructive">
-          <CardHeader>
+          {/* Deactivate Account Card */}
+          <Card className="border-destructive">
+            <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
               <UserX className="h-5 w-5" />
               Danger Zone
@@ -458,8 +475,8 @@ const AdminSettings = () => {
             <CardDescription>
               Permanently delete your account. This action cannot be undone.
             </CardDescription>
-          </CardHeader>
-          <CardContent>
+            </CardHeader>
+            <CardContent>
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
@@ -475,8 +492,9 @@ const AdminSettings = () => {
               <UserX className="h-4 w-4 mr-2" />
               Delete Account Permanently
             </Button>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* QR Code Setup Dialog */}
         <Dialog open={showQrDialog} onOpenChange={setShowQrDialog}>

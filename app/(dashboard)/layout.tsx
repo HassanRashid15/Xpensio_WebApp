@@ -18,6 +18,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Settings, User, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFeatures } from "@/hooks/useFeatures";
+import SubscriptionLockOverlay from "@/components/SubscriptionLockOverlay";
 
 export default function DashboardLayout({
   children,
@@ -26,6 +28,7 @@ export default function DashboardLayout({
 }) {
   const { user, logout, isLoading } = useAuth();
   const router = useRouter();
+  const { isSubscribed } = useFeatures();
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -78,6 +81,13 @@ export default function DashboardLayout({
       <DashboardLayoutContent user={user} logout={logout} menuItems={menuItems} getInitials={getInitials}>
         {children}
       </DashboardLayoutContent>
+      {/* Subscription Lock Overlay - Show for admins without subscription */}
+      {user && (
+        <SubscriptionLockOverlay
+          userRole={user.role}
+          hasActiveSubscription={isSubscribed}
+        />
+      )}
     </SidebarProvider>
   );
 }
@@ -121,7 +131,7 @@ function DashboardLayoutContent({
       {/* Desktop Sidebar - Hidden on mobile */}
       <aside
         className={cn(
-          "hidden md:flex fixed left-0 top-0 z-10 h-screen bg-[#0f2e1f] border-r border-[#1a3d2a] transition-all duration-200 ease-linear",
+          "hidden md:flex fixed left-0 top-0 z-10 h-screen bg-[#0f2e1f] transition-all duration-200 ease-linear",
           isCollapsed ? "w-20" : "w-64"
         )}
       >
@@ -173,13 +183,14 @@ function DashboardLayoutContent({
                       {getInitials(user.name)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-medium hidden lg:inline-block truncate max-w-[120px]">
+                  {/* <span className="text-sm font-medium hidden lg:inline-block truncate max-w-[120px]">
                     {user.name.split(" ")[0]}
-                  </span>
+                  </span> */}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <div className="flex items-center justify-start gap-2 p-2">
+                  
                   <div className="flex flex-col space-y-1 leading-none">
                     <p className="font-medium truncate">{user.name}</p>
                     <p className="text-xs text-muted-foreground truncate">{user.email}</p>

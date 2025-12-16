@@ -5,6 +5,7 @@ import User from "@/models/User";
 import Expense from "@/models/Expense";
 import Income from "@/models/Income";
 import Budget from "@/models/Budget";
+import Approval from "@/models/Approval";
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,6 +29,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check if the user is an admin or superadmin
+    const isAdminUser = user.role === "admin" || user.role === "superadmin" || user.role === "HR";
+    
+    if (isAdminUser) {
+      // Create an approval request for superadmin instead of deleting immediately
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24); // 24 hours from now
+
+      const approval = new Approval({
+        type: "user",
+        status: "pending",
+        title: `Deactivate ${user.role} Account`,
+        description: `${user.firstName} ${user.lastName} (${user.email}) requested to deactivate their own ${user.role} account.`,
+        requestedBy: userId,
+        expiresAt: expiresAt,
+        metadata: {
+          action: "deactivate",
+          userId: user._id.toString(),
+          userEmail: user.email,
+          userName: `${user.firstName} ${user.lastName}`,
+          userRole: user.role,
+          isSelfDeactivation: true,
+        },
+      });
+
+      await approval.save();
+
+      return NextResponse.json({
+        message: "Approval request created. Superadmin will review within 24 hours.",
+        approvalId: approval._id.toString(),
+        requiresApproval: true,
+      });
+    }
+
+    // For non-admin users, delete immediately
     // Delete all related data first
     await Promise.all([
       Expense.deleteMany({ userId }),

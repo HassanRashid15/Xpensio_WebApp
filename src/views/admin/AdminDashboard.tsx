@@ -19,6 +19,13 @@ import { useRouter } from "next/navigation";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, AreaChart, Area } from "recharts";
 import type { ChartConfig } from "@/components/ui/chart";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AnalyticsData {
   users: {
@@ -49,26 +56,72 @@ interface AnalyticsData {
   };
 }
 
+interface AdminUser {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
 const AdminDashboard = () => {
   const { user } = useAuth();
   const router = useRouter();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [selectedAdminId, setSelectedAdminId] = useState<string>("all");
+  const isSuperAdmin = user?.role === "superadmin";
 
   useEffect(() => {
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
-      router.push("/admin");
-      return;
+    // All authenticated users can access the dashboard
+    if (isSuperAdmin) {
+      fetchAdmins();
     }
     fetchAnalytics();
-  }, [user, router]);
+  }, [user, router, isSuperAdmin]);
+
+  useEffect(() => {
+    // Refetch analytics when admin selection changes (only for superadmin)
+    if (isSuperAdmin) {
+      fetchAnalytics();
+    }
+  }, [selectedAdminId, isSuperAdmin]);
+
+  const fetchAdmins = async () => {
+    try {
+      const response = await fetch("/api/admin/users?role=admin&limit=100", {
+        credentials: "include",
+      });
+      if (response.ok) {
+        const data = await response.json();
+        // Filter to get only admin and superadmin users
+        const adminUsers = data.users.filter(
+          (u: AdminUser) => u.role === "admin" || u.role === "superadmin"
+        );
+        setAdmins(adminUsers);
+      }
+    } catch (error) {
+      console.error("Failed to fetch admins:", error);
+    }
+  };
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch("/api/admin/analytics/overview");
+      setLoading(true);
+      const url =
+        selectedAdminId === "all" || !isSuperAdmin
+          ? "/api/admin/analytics/overview"
+          : `/api/admin/analytics/overview?userId=${selectedAdminId}`;
+      const response = await fetch(url, {
+        credentials: "include", // Ensure cookies are sent for authentication
+      });
       if (response.ok) {
         const data = await response.json();
         setAnalytics(data);
+      } else if (response.status === 403) {
+        console.error("Access denied: Admin privileges required");
       }
     } catch (error) {
       console.error("Failed to fetch analytics:", error);
@@ -103,12 +156,36 @@ const AdminDashboard = () => {
     );
   }
 
+  const selectedAdmin = admins.find((admin) => admin._id === selectedAdminId);
+  const displayName = selectedAdminId === "all" 
+    ? "the platform" 
+    : `${selectedAdmin?.firstName} ${selectedAdmin?.lastName}`;
+
   return (
     <div className="w-full">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
+        <div className="flex items-center gap-4 mb-2 flex-wrap">
+          <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+          {isSuperAdmin && (
+            <Select value={selectedAdminId} onValueChange={setSelectedAdminId}>
+              <SelectTrigger className="w-[250px]">
+                <SelectValue placeholder="Select an admin" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Admins (Platform View)</SelectItem>
+                {admins.map((admin) => (
+                  <SelectItem key={admin._id} value={admin._id}>
+                    {admin.firstName} {admin.lastName} ({admin.email})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
         <p className="text-muted-foreground">
-          Welcome back, {user?.name}! Here's what's happening across the platform.
+          {selectedAdminId === "all" || !isSuperAdmin
+            ? `Welcome back, ${user?.name}! Here's what's happening across the platform.`
+            : `Viewing insights for ${displayName}.`}
         </p>
         {/* Account Role Display */}
   

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,8 @@ import {
   TrendingUp,
   TrendingDown,
   FileText,
+  ClipboardCheck,
+  Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,12 +25,17 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { useFeatures } from "@/hooks/useFeatures";
+import { FEATURES } from "@/lib/features";
+import { Lock } from "lucide-react";
+import SubscriptionRequestModal from "@/components/SubscriptionRequestModal";
 
 interface NavItem {
   title: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
+  feature?: string; // Feature key that controls access
 }
 
 const adminNavItems: NavItem[] = [
@@ -35,46 +43,66 @@ const adminNavItems: NavItem[] = [
     title: "Dashboard",
     href: "/admin",
     icon: LayoutDashboard,
+    // Dashboard accessible but will show lock overlay if no subscription
   },
   {
     title: "Users",
     href: "/admin/users",
     icon: Users,
+    // Admin management feature - accessible to all admins
   },
   {
     title: "Income",
     href: "/admin/income",
     icon: TrendingUp,
+    feature: FEATURES.INCOME_TRACKING, // Requires subscription
   },
   {
     title: "Expenses",
     href: "/admin/expenses",
     icon: TrendingDown,
+    feature: FEATURES.EXPENSE_TRACKING, // Requires subscription
   },
   {
     title: "Budgets",
     href: "/admin/budgets",
     icon: Wallet,
+    feature: FEATURES.BASIC_BUDGET, // Requires subscription
   },
   {
     title: "Reports",
     href: "/admin/reports",
     icon: FileText,
+    feature: FEATURES.BASIC_REPORTS, // Requires subscription
+  },
+  {
+    title: "Monthly Reports",
+    href: "/reports/monthly",
+    icon: Calendar,
+    feature: FEATURES.MONTHLY_REPORTS, // Growth plan feature
   },
   {
     title: "Analytics",
     href: "/admin/analytics",
     icon: BarChart3,
+    feature: FEATURES.ADVANCED_ANALYTICS, // Growth plan feature
   },
   {
-    title: "Help",
-    href: "/admin/help",
-    icon: HelpCircle,
+    title: "Approvals",
+    href: "/admin/approvals",
+    icon: ClipboardCheck,
+    // Superadmin only - manage all approvals and subscriptions
   },
+  // {
+  //   title: "Help",
+  //   href: "/admin/help",
+  //   icon: HelpCircle,
+  // },
   {
     title: "Settings",
     href: "/admin/settings",
     icon: Settings,
+    // Settings accessible to all admins
   },
 ];
 
@@ -83,6 +111,9 @@ export function AdminSidebar() {
   const { logout, user } = useAuth();
   const { isCollapsed, closeMobileSidebar } = useSidebar();
   const { theme } = useTheme();
+  const { hasFeature, getRequiredPlan, plan } = useFeatures();
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<"starter" | "growth" | null>(null);
 
   const handleLogout = async () => {
     await logout();
@@ -141,24 +172,65 @@ export function AdminSidebar() {
           </div>
         )}
         <TooltipProvider delayDuration={0}>
-          {adminNavItems.map((item) => {
+          {adminNavItems
+            .filter((item) => {
+              // Show Approvals only for superadmin
+              if (item.href === "/admin/approvals") {
+                return user?.role === "superadmin";
+              }
+              // Hide Analytics, Income, Expense, Budget for superadmin
+              if (user?.role === "superadmin") {
+                if (
+                  item.href === "/admin/analytics" ||
+                  item.href === "/admin/income" ||
+                  item.href === "/admin/expenses" ||
+                  item.href === "/admin/budgets"
+                ) {
+                  return false;
+                }
+              }
+              // Show Approvals only to superadmins
+              if (item.href === "/admin/approvals" && user?.role !== "superadmin") {
+                return false;
+              }
+              return true;
+            })
+            .map((item) => {
             const Icon = item.icon;
             // For Dashboard, only match exactly. For others, match exact or sub-paths
             const isActive = item.href === "/admin" 
               ? pathname === item.href || pathname === "/admin"
               : pathname === item.href || pathname?.startsWith(item.href + "/");
+            const hasAccess = !item.feature || hasFeature(item.feature);
+            const requiredPlan = item.feature ? getRequiredPlan(item.feature) : null;
             
             const linkContent = (
               <div key={item.href} className="relative" style={{ overflow: 'visible' }}>
                 <Link
-                  href={item.href}
-                  onClick={closeMobileSidebar}
+                  href={hasAccess ? item.href : "#"}
+                  onClick={(e) => {
+                    if (!hasAccess) {
+                      e.preventDefault();
+                      // Determine which plan is required
+                      const requiredPlanForFeature = requiredPlan || getRequiredPlan(item.feature || "");
+                      if (requiredPlanForFeature) {
+                        setSelectedPlan(requiredPlanForFeature as "starter" | "growth");
+                        setSubscriptionModalOpen(true);
+                      } else {
+                        // Fallback to pricing page if no specific plan requirement
+                        window.location.href = "/pricing";
+                      }
+                      return;
+                    }
+                    closeMobileSidebar();
+                  }}
                   className={cn(
                     "relative flex items-center text-sm font-medium transition-all duration-200 rounded-md",
                     theme === "dark" 
                       ? "hover:bg-white/15 active:bg-white/20" 
                       : "hover:bg-emerald-50 active:bg-emerald-100",
                     isActive && (theme === "dark" ? "bg-[#4ade80]/20" : "bg-emerald-100"),
+                    !hasAccess && "opacity-60 cursor-not-allowed",
                     isCollapsed ? "justify-center px-3 py-3 w-full" : "gap-3 px-3 py-2.5"
                   )}
                 >
@@ -177,13 +249,21 @@ export function AdminSidebar() {
                     />
                   )}
                 {Icon && (
-                  <Icon className={cn(
-                    "flex-shrink-0 transition-colors z-10 relative h-5 w-5",
-                    isActive 
-                      ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
-                      : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
-                    isCollapsed && "mx-auto"
-                  )} />
+                  <div className="relative flex-shrink-0">
+                    <Icon className={cn(
+                      "transition-colors z-10 relative h-5 w-5",
+                      isActive 
+                        ? (theme === "dark" ? "text-[#4ade80]" : "text-emerald-700")
+                        : (theme === "dark" ? "text-white/90 hover:text-white" : "text-slate-700 hover:text-slate-900"),
+                      isCollapsed && "mx-auto"
+                    )} />
+                    {isCollapsed && !hasAccess && (
+                      <Lock className={cn(
+                        "absolute -top-1 -right-1 h-3 w-3 z-20",
+                        theme === "dark" ? "text-yellow-400" : "text-yellow-600"
+                      )} />
+                    )}
+                  </div>
                 )}
                 {!isCollapsed && (
                   <>
@@ -195,6 +275,12 @@ export function AdminSidebar() {
                     )}>
                       {item.title}
                     </span>
+                    {!hasAccess && (
+                      <Lock className={cn(
+                        "h-3.5 w-3.5 z-10 relative flex-shrink-0",
+                        theme === "dark" ? "text-yellow-400" : "text-yellow-600"
+                      )} />
+                    )}
                     {item.badge && (
                       <Badge 
                         variant="secondary"
@@ -226,6 +312,11 @@ export function AdminSidebar() {
                   </TooltipTrigger>
                   <TooltipContent side="right" className="ml-2">
                     <p>{item.title}</p>
+                    {!hasAccess && requiredPlan && (
+                      <p className="text-xs text-muted-foreground">
+                        Requires {requiredPlan === "growth" ? "Growth" : "Starter"} plan
+                      </p>
+                    )}
                     {item.badge && <p className="text-xs text-muted-foreground">{item.badge} items</p>}
                   </TooltipContent>
                 </Tooltip>
@@ -310,6 +401,30 @@ export function AdminSidebar() {
           </TooltipProvider>
         </div>
       </div>
+
+      {/* Subscription Request Modal */}
+      {selectedPlan && (
+        <SubscriptionRequestModal
+          isOpen={subscriptionModalOpen}
+          onClose={() => {
+            setSubscriptionModalOpen(false);
+            setSelectedPlan(null);
+          }}
+          plan={{
+            name: selectedPlan === "starter" ? "Starter" : "Growth",
+            planId: selectedPlan,
+            price: selectedPlan === "starter" ? 25 : 50,
+          }}
+          currentPlan={plan ? {
+            planId: plan,
+            price: plan === "starter" ? 25 : 50,
+          } : null}
+          onSuccess={() => {
+            setSubscriptionModalOpen(false);
+            setSelectedPlan(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -59,10 +59,7 @@ export default function AdminReportsPage() {
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    if (user?.role !== "admin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access reports
     fetchReport();
   }, [user, router, selectedMonth, selectedYear, showAll]);
 
@@ -161,10 +158,19 @@ export default function AdminReportsPage() {
           <h1 className="text-3xl font-bold mb-2">Financial Reports</h1>
           <p className="text-muted-foreground">Comprehensive financial analysis across the platform</p>
         </div>
-        <Button variant="outline">
-          <Download className="h-4 w-4 mr-2" />
-          Export Report
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => window.location.href = '/reports/monthly'}
+          >
+            <Calendar className="h-4 w-4 mr-2" />
+            Monthly Reports
+          </Button>
+          <Button variant="outline">
+            <Download className="h-4 w-4 mr-2" />
+            Export Report
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser, isAdmin } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
+import Approval from "@/models/Approval";
 
 // GET - Get single user details
 export async function GET(
@@ -106,11 +107,56 @@ export async function DELETE(
       );
     }
 
-    const user = await User.findByIdAndDelete(id);
+    const userToDelete = await User.findById(id);
 
-    if (!user) {
+    if (!userToDelete) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+
+    // Fetch current user details from database
+    const currentUserDetails = await User.findById(currentUser.userId);
+
+    // Check if the user being deleted is an admin or superadmin
+    const isAdminUser = userToDelete.role === "admin" || userToDelete.role === "superadmin" || userToDelete.role === "HR";
+    
+    if (isAdminUser) {
+      // Create an approval request for superadmin instead of deleting immediately
+      const expiresAt = new Date();
+      expiresAt.setHours(expiresAt.getHours() + 24); // 24 hours from now
+
+      const requestedByName = currentUserDetails 
+        ? `${currentUserDetails.firstName || ""} ${currentUserDetails.lastName || ""}`.trim() || currentUserDetails.email
+        : currentUser.email || "Admin";
+
+      const approval = new Approval({
+        type: "user",
+        status: "pending",
+        title: `Delete ${userToDelete.role} Account`,
+        description: `${requestedByName} requested to delete ${userToDelete.role} account: ${userToDelete.firstName} ${userToDelete.lastName} (${userToDelete.email})`,
+        requestedBy: currentUser.userId,
+        expiresAt: expiresAt,
+        metadata: {
+          action: "delete",
+          userId: userToDelete._id.toString(),
+          userEmail: userToDelete.email,
+          userName: `${userToDelete.firstName} ${userToDelete.lastName}`,
+          userRole: userToDelete.role,
+          requestedByUserId: currentUser.userId.toString(),
+          requestedByName: requestedByName,
+        },
+      });
+
+      await approval.save();
+
+      return NextResponse.json({
+        message: "Approval request created. Superadmin will review within 24 hours.",
+        approvalId: approval._id.toString(),
+        requiresApproval: true,
+      });
+    }
+
+    // For non-admin users, delete immediately
+    await User.findByIdAndDelete(id);
 
     return NextResponse.json({ message: "User deleted successfully" });
   } catch (error) {

@@ -103,10 +103,7 @@ export default function AdminExpensesPage() {
   });
 
   useEffect(() => {
-    if (user?.role !== "admin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access expenses management
     fetchExpenses();
   }, [user, router, selectedMonth, selectedYear, showAll]);
 

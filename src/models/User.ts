@@ -22,10 +22,16 @@ export interface IUser extends Document {
   twoFactorResetToken?: string;
   twoFactorResetExpires?: Date;
   isActive: boolean;
+  subscriptionPlan?: "starter" | "growth" | null;
+  subscriptionStatus?: "active" | "inactive" | "expired" | "trial" | null;
+  subscriptionExpiresAt?: Date;
+  subscriptionStartedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
   isLocked(): boolean;
+  hasActiveSubscription(): boolean;
+  hasFeature(feature: string): boolean;
 }
 
 const UserSchema = new Schema<IUser>(
@@ -119,6 +125,22 @@ const UserSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    subscriptionPlan: {
+      type: String,
+      enum: ["starter", "growth", null],
+      default: null,
+    },
+    subscriptionStatus: {
+      type: String,
+      enum: ["active", "inactive", "expired", "trial", null],
+      default: null,
+    },
+    subscriptionExpiresAt: {
+      type: Date,
+    },
+    subscriptionStartedAt: {
+      type: Date,
+    },
   },
   {
     timestamps: true,
@@ -144,6 +166,70 @@ UserSchema.methods.comparePassword = async function (
 // Check if account is locked
 UserSchema.methods.isLocked = function (): boolean {
   return !!(this.lockUntil && this.lockUntil > new Date());
+};
+
+// Check if user has active subscription
+UserSchema.methods.hasActiveSubscription = function (): boolean {
+  if (!this.subscriptionPlan || !this.subscriptionStatus) {
+    return false;
+  }
+  if (this.subscriptionStatus === "active" || this.subscriptionStatus === "trial") {
+    if (this.subscriptionExpiresAt) {
+      return this.subscriptionExpiresAt > new Date();
+    }
+    return true;
+  }
+  return false;
+};
+
+// Check if user has access to a specific feature
+UserSchema.methods.hasFeature = function (feature: string): boolean {
+  // Superadmins have access to all features
+  if (this.role === "superadmin") {
+    return true;
+  }
+
+  if (!this.hasActiveSubscription()) {
+    return false;
+  }
+
+  const plan = this.subscriptionPlan;
+  
+  // Feature definitions
+  const features: Record<string, ("starter" | "growth")[]> = {
+    // Starter features
+    "expense_tracking": ["starter", "growth"],
+    "income_tracking": ["starter", "growth"],
+    "basic_budget": ["starter", "growth"],
+    "dashboard": ["starter", "growth"],
+    "basic_reports": ["starter", "growth"],
+    "csv_export": ["starter", "growth"],
+    "payment_methods": ["starter", "growth"],
+    "monthly_yearly_filter": ["starter", "growth"],
+    
+    // Growth features (premium)
+    "advanced_analytics": ["growth"],
+    "visual_charts": ["growth"],
+    "automated_reports": ["growth"],
+    "receipt_upload": ["growth"],
+    "expense_tags": ["growth"],
+    "budget_alerts": ["growth"],
+    "category_analysis": ["growth"],
+    "income_breakdown": ["growth"],
+    "pdf_excel_export": ["growth"],
+    "custom_reports": ["growth"],
+    "savings_rate": ["growth"],
+    "cash_flow_tracking": ["growth"],
+    "monthly_reports": ["growth"],
+  };
+
+  const allowedPlans = features[feature];
+  if (!allowedPlans) {
+    // Unknown feature - deny by default
+    return false;
+  }
+
+  return allowedPlans.includes(plan as "starter" | "growth");
 };
 
 // Virtual for checking if locked

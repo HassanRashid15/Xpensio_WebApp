@@ -59,6 +59,7 @@ interface User {
   isVerified: boolean;
   isActive?: boolean;
   createdAt: string;
+  updatedAt?: string;
   lastLogin?: string;
   lockUntil?: Date;
   stats: {
@@ -102,10 +103,7 @@ const UsersPage = () => {
   });
 
   useEffect(() => {
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
-      router.push("/admin");
-      return;
-    }
+    // All authenticated users can access user management
     fetchUsers();
   }, [user, router, page, search, roleFilter, verifiedFilter, activeFilter]);
 
@@ -217,10 +215,18 @@ const UsersPage = () => {
       });
 
       if (response.ok) {
-        toast({
-          title: "Success",
-          description: "User deleted successfully",
-        });
+        const data = await response.json();
+        if (data.requiresApproval) {
+          toast({
+            title: "Approval Request Created",
+            description: data.message || "Superadmin will review this request within 24 hours.",
+          });
+        } else {
+          toast({
+            title: "Success",
+            description: "User deleted successfully",
+          });
+        }
         fetchUsers();
       } else {
         const error = await response.json();
@@ -382,14 +388,14 @@ const UsersPage = () => {
         </div>
       </header> */}
 
-      <main className="container py-8">
+      <main className="w-full py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">User Management</h1>
           <p className="text-muted-foreground">Manage all users in the system</p>
         </div>
 
         {/* Filters */}
-        <Card className="mb-6">
+        <Card className="mb-6 w-full">
           <CardContent className="pt-6">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1">
@@ -445,7 +451,7 @@ const UsersPage = () => {
         </Card>
 
         {/* Users Table */}
-        <Card>
+        <Card className="w-full">
           <CardHeader>
             <div className="flex items-center justify-between">
               <div>
@@ -458,19 +464,24 @@ const UsersPage = () => {
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="w-full p-0">
             {users.length > 0 ? (
               <>
-                <div className="overflow-x-auto">
-                  <Table>
+                <div className="w-full overflow-x-auto px-6 pt-6">
+                  <div className="relative w-full overflow-auto">
+                    <table className="w-full caption-bottom text-sm" style={{ minWidth: '100%', width: '100%' }}>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>User</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Financial Stats</TableHead>
-                        <TableHead>Joined</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
+                        <TableHead className="min-w-[200px]">User</TableHead>
+                        <TableHead className="min-w-[120px]">Role</TableHead>
+                        <TableHead className="min-w-[140px]">Status</TableHead>
+                        <TableHead className="min-w-[180px]">Financial Stats</TableHead>
+                        <TableHead className="min-w-[150px]">Last Login</TableHead>
+                        <TableHead className="min-w-[130px]">Created At</TableHead>
+                        <TableHead className="min-w-[130px]">Updated At</TableHead>
+                        <TableHead className="min-w-[120px]">Transactions</TableHead>
+                        <TableHead className="min-w-[130px]">Joined</TableHead>
+                        <TableHead className="min-w-[140px] text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -497,15 +508,6 @@ const UsersPage = () => {
                                   : ""
                               }
                             >
-                              {userItem.role === "superadmin" ? (
-                                <Shield className="h-3 w-3 mr-1" />
-                              ) : userItem.role === "admin" ? (
-                                <Shield className="h-3 w-3 mr-1" />
-                              ) : userItem.role === "HR" ? (
-                                <Users className="h-3 w-3 mr-1" />
-                              ) : (
-                                <Users className="h-3 w-3 mr-1" />
-                              )}
                               {userItem.role === "superadmin" ? "Super Admin" : userItem.role}
                             </Badge>
                           </TableCell>
@@ -549,12 +551,32 @@ const UsersPage = () => {
                           </TableCell>
                           <TableCell>
                             <div className="text-sm">
-                              <p>{formatDate(userItem.createdAt)}</p>
+                              <p>{userItem.lastLogin ? formatDate(userItem.lastLogin) : "Never"}</p>
                               {userItem.lastLogin && (
                                 <p className="text-muted-foreground">
                                   Last: {formatDate(userItem.lastLogin)}
                                 </p>
                               )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p>{formatDate(userItem.createdAt)}</p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p>{userItem.updatedAt ? formatDate(userItem.updatedAt) : formatDate(userItem.createdAt)}</p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p>{userItem.stats.expenseCount + userItem.stats.incomeCount}</p>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-sm">
+                              <p>{formatDate(userItem.createdAt)}</p>
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
@@ -607,12 +629,13 @@ const UsersPage = () => {
                         </TableRow>
                       ))}
                     </TableBody>
-                  </Table>
+                    </table>
+                  </div>
                 </div>
 
                 {/* Pagination */}
                 {totalPages > 1 && (
-                  <div className="flex items-center justify-between mt-4">
+                  <div className="flex items-center justify-between mt-4 px-6 pb-6">
                     <p className="text-sm text-muted-foreground">
                       Page {page} of {totalPages}
                     </p>
@@ -638,7 +661,7 @@ const UsersPage = () => {
                 )}
               </>
             ) : (
-              <div className="text-center py-12">
+              <div className="text-center py-12 px-6">
                 <Users className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
                 <p className="text-muted-foreground">No users found</p>
               </div>

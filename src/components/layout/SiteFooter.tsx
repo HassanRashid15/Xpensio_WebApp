@@ -31,6 +31,7 @@ export const SiteFooter = () => {
     { href: "/", label: "Home" },
     { href: "/about", label: "About Us" },
     { href: "/contact", label: "Contact" },
+    { href: "/help", label: "Help" },
   ];
 
   const features = [

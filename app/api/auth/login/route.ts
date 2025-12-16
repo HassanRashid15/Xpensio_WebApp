@@ -183,6 +183,14 @@ export async function POST(request: NextRequest) {
           name: `${user.firstName} ${user.lastName}`, // For backward compatibility
           email: user.email,
           role: user.role,
+          subscriptionPlan: user.subscriptionPlan || null,
+          subscriptionStatus: user.subscriptionStatus || null,
+          subscriptionExpiresAt: user.subscriptionExpiresAt
+            ? user.subscriptionExpiresAt.toISOString()
+            : undefined,
+          subscriptionStartedAt: user.subscriptionStartedAt
+            ? user.subscriptionStartedAt.toISOString()
+            : undefined,
         },
       },
       { status: 200 }

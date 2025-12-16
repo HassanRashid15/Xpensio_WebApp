@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import Expense from "@/models/Expense";
+import { checkBudgetAlerts } from "@/lib/budget-alerts";
 
 // GET - Get all expenses for the user
 export async function GET(request: NextRequest) {
@@ -66,6 +67,8 @@ export async function POST(request: NextRequest) {
 
     await connectToDatabase();
 
+    const expenseDate = date ? new Date(date) : new Date();
+    
     const expense = await Expense.create({
       userId: currentUser.userId,
       amount: parseFloat(amount),
@@ -73,8 +76,13 @@ export async function POST(request: NextRequest) {
       category,
       tags: tags || [],
       receiptUrl,
-      date: date ? new Date(date) : new Date(),
+      date: expenseDate,
       paymentMethod,
+    });
+
+    // Check budget alerts (non-blocking)
+    checkBudgetAlerts(currentUser.userId, category, expenseDate).catch((err) => {
+      console.error("Budget alert check failed:", err);
     });
 
     return NextResponse.json({ expense }, { status: 201 });
@@ -86,6 +94,13 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+
+
+
+
+
+
 
 
 

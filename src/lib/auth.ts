@@ -48,7 +48,13 @@ export async function getCurrentUser(): Promise<JWTPayload | null> {
  * Check if user has admin privileges (admin or superadmin)
  */
 export function isAdmin(user: JWTPayload | null): boolean {
-  return user?.role === "admin" || user?.role === "superadmin";
+  if (!user) return false;
+  const hasAccess = user.role === "admin" || user.role === "superadmin";
+  // Debug log (remove in production)
+  if (process.env.NODE_ENV === "development") {
+    console.log("[isAdmin] User role:", user.role, "Has access:", hasAccess);
+  }
+  return hasAccess;
 }
 
 /**

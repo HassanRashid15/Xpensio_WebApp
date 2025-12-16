@@ -13,6 +13,7 @@ const nextConfig = {
       },
     ],
   },
+  serverExternalPackages: ['pdfkit', 'fontkit', 'restructure', 'canvas'],
 };
 
 module.exports = nextConfig;

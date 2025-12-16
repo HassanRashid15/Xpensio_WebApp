@@ -1,20 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isAdmin } from "@/lib/auth";
 import connectToDatabase from "@/lib/mongodb";
 import User from "@/models/User";
 import Expense from "@/models/Expense";
 import Income from "@/models/Income";
 import Budget from "@/models/Budget";
 
-// GET - Get system-wide analytics overview
+// GET - Get system-wide analytics overview or specific admin's analytics (superadmin only)
 export async function GET(request: NextRequest) {
   try {
     const currentUser = await getCurrentUser();
-    if (!currentUser || currentUser.role !== "admin") {
+    if (!isAdmin(currentUser)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
     await connectToDatabase();
+
+    const { searchParams } = new URL(request.url);
+    const userId = searchParams.get("userId");
+
+    // Only superadmin can view specific admin's analytics
+    const isViewingSpecificAdmin = userId && currentUser.role === "superadmin";
+    const targetUserId = isViewingSpecificAdmin ? userId : null;
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -22,28 +29,48 @@ export async function GET(request: NextRequest) {
     const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
 
-    // User statistics (exclude deactivated accounts)
-    const activeUserQuery = { isActive: { $ne: false } };
-    const [
-      totalUsers,
-      verifiedUsers,
-      adminUsers,
-      activeUsers,
-      newUsersThisMonth,
-      newUsersLastMonth,
-    ] = await Promise.all([
-      User.countDocuments(activeUserQuery),
-      User.countDocuments({ ...activeUserQuery, isVerified: true }),
-      User.countDocuments({ ...activeUserQuery, role: "admin" }),
-      User.countDocuments({ ...activeUserQuery, lastLogin: { $gte: thirtyDaysAgo } }),
-      User.countDocuments({ ...activeUserQuery, createdAt: { $gte: thisMonthStart } }),
-      User.countDocuments({
-        ...activeUserQuery,
-        createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
-      }),
-    ]);
+    // User statistics - only show platform-wide stats, not user-specific
+    // When viewing specific admin, set user stats to 0 or 1 (for the selected admin)
+    let totalUsers, verifiedUsers, adminUsers, activeUsers, newUsersThisMonth, newUsersLastMonth;
+    
+    if (targetUserId) {
+      // Viewing specific admin - get that user's info
+      const targetUser = await User.findById(targetUserId).lean();
+      totalUsers = targetUser ? 1 : 0;
+      verifiedUsers = targetUser?.isVerified ? 1 : 0;
+      adminUsers = (targetUser?.role === "admin" || targetUser?.role === "superadmin") ? 1 : 0;
+      activeUsers = targetUser?.lastLogin && new Date(targetUser.lastLogin) >= thirtyDaysAgo ? 1 : 0;
+      newUsersThisMonth = targetUser?.createdAt && new Date(targetUser.createdAt) >= thisMonthStart ? 1 : 0;
+      newUsersLastMonth = targetUser?.createdAt && 
+        new Date(targetUser.createdAt) >= lastMonthStart && 
+        new Date(targetUser.createdAt) <= lastMonthEnd ? 1 : 0;
+    } else {
+      // Platform-wide stats
+      const activeUserQuery = { isActive: { $ne: false } };
+      [
+        totalUsers,
+        verifiedUsers,
+        adminUsers,
+        activeUsers,
+        newUsersThisMonth,
+        newUsersLastMonth,
+      ] = await Promise.all([
+        User.countDocuments(activeUserQuery),
+        User.countDocuments({ ...activeUserQuery, isVerified: true }),
+        User.countDocuments({ ...activeUserQuery, role: "admin" }),
+        User.countDocuments({ ...activeUserQuery, lastLogin: { $gte: thirtyDaysAgo } }),
+        User.countDocuments({ ...activeUserQuery, createdAt: { $gte: thisMonthStart } }),
+        User.countDocuments({
+          ...activeUserQuery,
+          createdAt: { $gte: lastMonthStart, $lte: lastMonthEnd },
+        }),
+      ]);
+    }
 
-    // Financial statistics
+    // Financial statistics - filter by userId if viewing specific admin
+    const expenseMatch = targetUserId ? { userId: targetUserId } : {};
+    const incomeMatch = targetUserId ? { userId: targetUserId } : {};
+    
     const [
       totalExpensesResult,
       totalIncomeResult,
@@ -53,14 +80,17 @@ export async function GET(request: NextRequest) {
       incomeCount,
     ] = await Promise.all([
       Expense.aggregate([
+        { $match: expenseMatch },
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]),
       Income.aggregate([
+        { $match: incomeMatch },
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]),
       Expense.aggregate([
         {
           $match: {
+            ...expenseMatch,
             date: { $gte: thisMonthStart },
           },
         },
@@ -69,13 +99,14 @@ export async function GET(request: NextRequest) {
       Income.aggregate([
         {
           $match: {
+            ...incomeMatch,
             date: { $gte: thisMonthStart },
           },
         },
         { $group: { _id: null, total: { $sum: "$amount" } } },
       ]),
-      Expense.countDocuments(),
-      Income.countDocuments(),
+      Expense.countDocuments(expenseMatch),
+      Income.countDocuments(incomeMatch),
     ]);
 
     const totalExpenses = totalExpensesResult[0]?.total || 0;
@@ -83,11 +114,15 @@ export async function GET(request: NextRequest) {
     const monthlyExpenses = monthlyExpensesResult[0]?.total || 0;
     const monthlyIncome = monthlyIncomeResult[0]?.total || 0;
 
-    // Budget statistics
-    const totalBudgets = await Budget.countDocuments({ isActive: true });
+    // Budget statistics - filter by userId if viewing specific admin
+    const budgetMatch = targetUserId 
+      ? { userId: targetUserId, isActive: true }
+      : { isActive: true };
+    const totalBudgets = await Budget.countDocuments(budgetMatch);
 
-    // Category analysis
+    // Category analysis - filter by userId if viewing specific admin
     const topExpenseCategories = await Expense.aggregate([
+      ...(targetUserId ? [{ $match: { userId: targetUserId } }] : []),
       {
         $group: {
           _id: "$category",
@@ -100,6 +135,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     const topIncomeSources = await Income.aggregate([
+      ...(targetUserId ? [{ $match: { userId: targetUserId } }] : []),
       {
         $group: {
           _id: "$category",

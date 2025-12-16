@@ -10,6 +10,10 @@ interface User {
   name: string; // Full name (firstName + lastName) for backward compatibility
   email: string;
   role: "admin" | "user" | "HR" | "superadmin";
+  subscriptionPlan?: "starter" | "growth" | null;
+  subscriptionStatus?: "active" | "inactive" | "expired" | "trial" | null;
+  subscriptionExpiresAt?: string;
+  subscriptionStartedAt?: string;
 }
 
 interface LoginResult {

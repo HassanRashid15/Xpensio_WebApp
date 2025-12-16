@@ -40,6 +40,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { PremiumFeature } from "@/components/PremiumFeature";
+import { useFeatures } from "@/hooks/useFeatures";
+import { FEATURES } from "@/lib/features";
 
 interface Expense {
   _id: string;
@@ -79,6 +82,7 @@ export default function ExpensesPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const { hasFeature } = useFeatures();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -95,7 +99,9 @@ export default function ExpensesPage() {
     tags: "",
     paymentMethod: "",
     date: new Date().toISOString().split("T")[0],
+    receiptFile: null as File | null,
   });
+  const [uploadingReceipt, setUploadingReceipt] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -136,12 +142,39 @@ export default function ExpensesPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      let receiptUrl = editingExpense?.receiptUrl || "";
+
+      // Upload receipt if file is selected
+      if (formData.receiptFile) {
+        setUploadingReceipt(true);
+        const uploadFormData = new FormData();
+        uploadFormData.append("file", formData.receiptFile);
+
+        const uploadResponse = await fetch("/api/upload/receipt", {
+          method: "POST",
+          body: uploadFormData,
+        });
+
+        if (uploadResponse.ok) {
+          const uploadData = await uploadResponse.json();
+          receiptUrl = uploadData.receiptUrl;
+        } else {
+          toast({
+            title: "Warning",
+            description: "Failed to upload receipt, but expense will be saved.",
+            variant: "destructive",
+          });
+        }
+        setUploadingReceipt(false);
+      }
+
       const expenseData = {
         ...formData,
         amount: parseFloat(formData.amount),
         tags: formData.tags
           ? formData.tags.split(",").map((tag) => tag.trim())
           : [],
+        receiptUrl,
       };
 
       const url = editingExpense
@@ -219,19 +252,21 @@ export default function ExpensesPage() {
       tags: expense.tags?.join(", ") || "",
       paymentMethod: expense.paymentMethod || "",
       date: new Date(expense.date).toISOString().split("T")[0],
+      receiptFile: null,
     });
     setDialogOpen(true);
   };
 
   const resetForm = () => {
-    setFormData({
-      amount: "",
-      description: "",
-      category: "",
-      tags: "",
-      paymentMethod: "",
-      date: new Date().toISOString().split("T")[0],
-    });
+      setFormData({
+        amount: "",
+        description: "",
+        category: "",
+        tags: "",
+        paymentMethod: "",
+        date: new Date().toISOString().split("T")[0],
+        receiptFile: null,
+      });
     setEditingExpense(null);
   };
 
@@ -430,6 +465,54 @@ export default function ExpensesPage() {
                     placeholder="grocery, essential, weekly"
                   />
                 </div>
+                <PremiumFeature
+                  feature={FEATURES.RECEIPT_UPLOAD}
+                  fallback={
+                    <div className="space-y-2">
+                      <Label htmlFor="receipt">
+                        Receipt (JPG, PNG, PDF - Max 10MB){" "}
+                        <span className="text-xs text-muted-foreground">(Growth Plan)</span>
+                      </Label>
+                      <Input
+                        id="receipt"
+                        type="file"
+                        accept="image/jpeg,image/jpg,image/png,application/pdf"
+                        disabled
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Receipt upload is available in the Growth plan
+                      </p>
+                    </div>
+                  }
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="receipt">Receipt (JPG, PNG, PDF - Max 10MB)</Label>
+                    <Input
+                      id="receipt"
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,application/pdf"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setFormData({ ...formData, receiptFile: file });
+                      }}
+                    />
+                    {formData.receiptFile && (
+                      <p className="text-sm text-muted-foreground">
+                        Selected: {formData.receiptFile.name}
+                      </p>
+                    )}
+                    {editingExpense?.receiptUrl && (
+                      <a
+                        href={editingExpense.receiptUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-primary hover:underline"
+                      >
+                        View current receipt
+                      </a>
+                    )}
+                  </div>
+                </PremiumFeature>
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"
@@ -441,8 +524,13 @@ export default function ExpensesPage() {
                   >
                     Cancel
                   </Button>
-                  <Button type="submit">
-                    {editingExpense ? "Update" : "Create"} Expense
+                  <Button type="submit" disabled={uploadingReceipt}>
+                    {uploadingReceipt
+                      ? "Uploading..."
+                      : editingExpense
+                      ? "Update"
+                      : "Create"}{" "}
+                    Expense
                   </Button>
                 </div>
               </form>

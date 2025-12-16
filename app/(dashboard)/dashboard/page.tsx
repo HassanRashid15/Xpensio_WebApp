@@ -7,13 +7,11 @@ export const metadata: Metadata = {
   description: "View your financial overview, track expenses, income, budgets, and recent transactions",
 };
 
-export default async function Dashboard() {
-  const currentUser = await getCurrentUser();
+import { requireSubscription } from "@/lib/route-protection";
 
-  // Redirect if not authenticated
-  if (!currentUser) {
-    redirect("/auth/login");
-  }
+export default async function Dashboard() {
+  // Require active subscription (redirects to pricing if not subscribed)
+  await requireSubscription();
 
   // Redirect all users to admin dashboard
   redirect("/admin");

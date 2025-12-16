@@ -18,9 +18,11 @@ import {
   PieChart,
   Calendar,
   Download,
+  FileText,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { useFeatures } from "@/hooks/useFeatures";
 
 interface DashboardStats {
   totalIncome: number; // Lifetime income
@@ -47,6 +49,8 @@ const monthNames = [
 
 export default function ReportsPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { hasFeature } = useFeatures();
+  const canExportPDFExcel = hasFeature("pdf_excel_export");
   const router = useRouter();
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -133,6 +137,112 @@ export default function ReportsPage() {
           <p className="text-muted-foreground">View detailed analytics and insights</p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            onClick={() => window.location.href = '/reports/monthly'}
+          >
+            <Calendar className="h-4 w-4 mr-2" />
+            Monthly Reports
+          </Button>
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                const url = `/api/reports/export?format=csv${
+                  !showAll && selectedMonth && selectedYear
+                    ? `&month=${selectedMonth}&year=${selectedYear}`
+                    : ""
+                }`;
+                const response = await fetch(url);
+                if (response.ok) {
+                  const blob = await response.blob();
+                  const downloadUrl = window.URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = downloadUrl;
+                  a.download = `xpensio-report-${selectedMonth || "all"}-${selectedYear || new Date().getFullYear()}.csv`;
+                  document.body.appendChild(a);
+                  a.click();
+                  window.URL.revokeObjectURL(downloadUrl);
+                  document.body.removeChild(a);
+                }
+              } catch (error) {
+                console.error("Export failed:", error);
+              }
+            }}
+          >
+            <Download className="h-4 w-4 mr-2" />
+            Export CSV
+          </Button>
+          {canExportPDFExcel && (
+            <>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    const url = `/api/reports/export?format=pdf${
+                      !showAll && selectedMonth && selectedYear
+                        ? `&month=${selectedMonth}&year=${selectedYear}`
+                        : ""
+                    }`;
+                    const response = await fetch(url);
+                    if (response.ok) {
+                      const blob = await response.blob();
+                      const downloadUrl = window.URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = downloadUrl;
+                      a.download = `xpensio-report-${selectedMonth || "all"}-${selectedYear || new Date().getFullYear()}.pdf`;
+                      document.body.appendChild(a);
+                      a.click();
+                      window.URL.revokeObjectURL(downloadUrl);
+                      document.body.removeChild(a);
+                    } else {
+                      const error = await response.json();
+                      alert(error.error || "Failed to export PDF");
+                    }
+                  } catch (error) {
+                    console.error("Export failed:", error);
+                    alert("Failed to export PDF");
+                  }
+                }}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Export PDF
+              </Button>
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    const url = `/api/reports/export?format=excel${
+                      !showAll && selectedMonth && selectedYear
+                        ? `&month=${selectedMonth}&year=${selectedYear}`
+                        : ""
+                    }`;
+                    const response = await fetch(url);
+                    if (response.ok) {
+                      const blob = await response.blob();
+                      const downloadUrl = window.URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = downloadUrl;
+                      a.download = `xpensio-report-${selectedMonth || "all"}-${selectedYear || new Date().getFullYear()}.xlsx`;
+                      document.body.appendChild(a);
+                      a.click();
+                      window.URL.revokeObjectURL(downloadUrl);
+                      document.body.removeChild(a);
+                    } else {
+                      const error = await response.json();
+                      alert(error.error || "Failed to export Excel");
+                    }
+                  } catch (error) {
+                    console.error("Export failed:", error);
+                    alert("Failed to export Excel");
+                  }
+                }}
+              >
+                <FileText className="h-4 w-4 mr-2" />
+                Export Excel
+              </Button>
+            </>
+          )}
           <Button
             variant={showAll ? "default" : "outline"}
             onClick={() => {

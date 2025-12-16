@@ -17,6 +17,9 @@ import {
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/navigation";
+import { useFeatures } from "@/hooks/useFeatures";
+import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from "recharts";
 
 interface DashboardStats {
   // Basic Stats
@@ -62,6 +65,13 @@ interface DashboardStats {
   };
   cashFlow: number;
   
+  // Advanced Analytics (Growth Plan)
+  categoryTrends?: { [category: string]: Array<{ month: number; year: number; amount: number }> };
+  financialHealthScore?: number;
+  topSpendingCategories?: Array<{ category: string; amount: number; percentage: number }>;
+  incomeExpenseRatio?: number;
+  projectedMonthlySavings?: number;
+  
   // Recent
   recentTransactions: Array<{
     _id: string;
@@ -81,6 +91,8 @@ interface DashboardStats {
 const DashboardPage = () => {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const router = useRouter();
+  const { hasFeature } = useFeatures();
+  const canViewCharts = hasFeature("visual_charts");
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
@@ -300,7 +312,120 @@ const DashboardPage = () => {
               )}
             </CardContent>
           </Card>
+        </div>
 
+        {/* Visual Charts - Growth Plan Feature */}
+        {canViewCharts && stats && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            {/* Expense Categories Chart */}
+            {stats.expenseByCategory && Object.keys(stats.expenseByCategory).length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Expense by Category</CardTitle>
+                  <CardDescription>Monthly spending breakdown</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer
+                    config={{
+                      category: { label: "Category" },
+                      amount: { label: "Amount", color: "hsl(var(--chart-1))" },
+                    }}
+                    className="h-[300px]"
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={Object.entries(stats.expenseByCategory).map(([category, amount]) => ({ category, amount }))}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="category" angle={-45} textAnchor="end" height={80} />
+                        <YAxis />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Bar dataKey="amount" fill="hsl(var(--chart-1))" />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Income Sources Chart */}
+            {stats.incomeBySource && Object.keys(stats.incomeBySource).length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Income by Source</CardTitle>
+                  <CardDescription>Monthly income breakdown</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer
+                    config={{
+                      source: { label: "Source" },
+                      amount: { label: "Amount", color: "hsl(var(--chart-2))" },
+                    }}
+                    className="h-[300px]"
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={Object.entries(stats.incomeBySource).map(([source, amount]) => ({ source, amount }))}
+                          cx="50%"
+                          cy="50%"
+                          labelLine={false}
+                          label={({ source, percent }) => `${source} ${(percent * 100).toFixed(0)}%`}
+                          outerRadius={80}
+                          fill="#8884d8"
+                          dataKey="amount"
+                        >
+                          {Object.entries(stats.incomeBySource).map((_, index) => (
+                            <Cell key={`cell-${index}`} fill={`hsl(${index * 60}, 70%, 50%)`} />
+                          ))}
+                        </Pie>
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Monthly Trend Chart */}
+            {stats.monthlyTrend && stats.monthlyTrend.length > 0 && (
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle>Monthly Trend</CardTitle>
+                  <CardDescription>Income vs Expenses over time</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ChartContainer
+                    config={{
+                      month: { label: "Month" },
+                      income: { label: "Income", color: "hsl(var(--chart-2))" },
+                      expense: { label: "Expense", color: "hsl(var(--chart-1))" },
+                      balance: { label: "Balance", color: "hsl(var(--chart-3))" },
+                    }}
+                    className="h-[300px]"
+                  >
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={stats.monthlyTrend.map(t => ({
+                        month: `${t.month}/${t.year}`,
+                        income: t.income,
+                        expense: t.expense,
+                        balance: t.balance
+                      }))}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="month" />
+                        <YAxis />
+                        <ChartTooltip content={<ChartTooltipContent />} />
+                        <Line type="monotone" dataKey="income" stroke="hsl(var(--chart-2))" strokeWidth={2} />
+                        <Line type="monotone" dataKey="expense" stroke="hsl(var(--chart-1))" strokeWidth={2} />
+                        <Line type="monotone" dataKey="balance" stroke="hsl(var(--chart-3))" strokeWidth={2} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Recent Transactions */}
           <Card>
             <CardHeader>
@@ -372,6 +497,129 @@ const DashboardPage = () => {
             </CardContent>
           </Card>
         </div>
+
+        {/* Advanced Analytics - Growth Plan Feature */}
+        {canViewCharts && stats && stats.financialHealthScore !== undefined && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            {/* Financial Health Score */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Financial Health Score</CardTitle>
+                <CardDescription>Your overall financial wellness</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-center">
+                  <div className="relative w-32 h-32">
+                    <svg className="transform -rotate-90 w-32 h-32">
+                      <circle
+                        cx="64"
+                        cy="64"
+                        r="56"
+                        stroke="currentColor"
+                        strokeWidth="8"
+                        fill="none"
+                        className="text-muted"
+                      />
+                      <circle
+                        cx="64"
+                        cy="64"
+                        r="56"
+                        stroke="currentColor"
+                        strokeWidth="8"
+                        fill="none"
+                        strokeDasharray={`${2 * Math.PI * 56}`}
+                        strokeDashoffset={`${2 * Math.PI * 56 * (1 - (stats.financialHealthScore || 0) / 100)}`}
+                        className={`${
+                          (stats.financialHealthScore || 0) >= 80
+                            ? "text-green-500"
+                            : (stats.financialHealthScore || 0) >= 60
+                            ? "text-yellow-500"
+                            : "text-red-500"
+                        }`}
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-2xl font-bold">
+                        {stats.financialHealthScore || 0}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-center text-sm text-muted-foreground mt-4">
+                  {stats.financialHealthScore >= 80
+                    ? "Excellent financial health"
+                    : stats.financialHealthScore >= 60
+                    ? "Good financial health"
+                    : "Needs improvement"}
+                </p>
+              </CardContent>
+            </Card>
+
+            {/* Top Spending Categories */}
+            {stats.topSpendingCategories && stats.topSpendingCategories.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Top Spending Categories</CardTitle>
+                  <CardDescription>Where your money goes</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {stats.topSpendingCategories.map((cat, index) => (
+                      <div key={index} className="space-y-1">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-medium">{cat.category}</span>
+                          <span className="text-muted-foreground">
+                            {formatCurrency(cat.amount)} ({cat.percentage.toFixed(1)}%)
+                          </span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div
+                            className="bg-primary h-2 rounded-full"
+                            style={{ width: `${cat.percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Income vs Expense Ratio */}
+            {stats.incomeExpenseRatio !== undefined && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Income vs Expense Ratio</CardTitle>
+                  <CardDescription>Financial efficiency metric</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center">
+                    <div className="text-4xl font-bold mb-2">
+                      {stats.incomeExpenseRatio.toFixed(2)}:1
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {stats.incomeExpenseRatio >= 1.5
+                        ? "Excellent - You're saving well"
+                        : stats.incomeExpenseRatio >= 1.2
+                        ? "Good - Healthy ratio"
+                        : stats.incomeExpenseRatio >= 1.0
+                        ? "Breaking even"
+                        : "Spending exceeds income"}
+                    </p>
+                    {stats.projectedMonthlySavings !== undefined && (
+                      <div className="mt-4 pt-4 border-t">
+                        <p className="text-xs text-muted-foreground">Projected Monthly Savings</p>
+                        <p className="text-lg font-semibold mt-1">
+                          {formatCurrency(stats.projectedMonthlySavings)}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        )}
 
         {/* Quick Actions */}
         <Card>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { 
@@ -17,9 +18,22 @@ import {
 } from "lucide-react";
 import { BrandMarquee } from "@/components/BrandMarquee";
 import { useAuth } from "@/contexts/AuthContext";
+import PricingPlan from "@/components/PricingPlan";
 
 const LandingPage = () => {
   const { isAuthenticated } = useAuth();
+
+  // Handle smooth scroll to pricing section when hash is present
+  useEffect(() => {
+    if (window.location.hash === '#pricing') {
+      setTimeout(() => {
+        const pricingSection = document.getElementById('pricing');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
+    }
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -176,6 +190,7 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+   
 
       {/* Features Detail Section */}
       <section className="py-16 md:py-24 bg-muted/50">
@@ -205,7 +220,10 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+<section id="pricing" className="py-16 md:py-24 scroll-mt-20">
 
+<PricingPlan />
+</section>
       {/* CTA Section */}
       <section className="py-16 md:py-24">
         <div className="container">
