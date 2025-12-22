@@ -96,6 +96,7 @@ export default function SubscriptionRequestModal({
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activePaymentTab, setActivePaymentTab] = useState<'jazzcash' | 'easypaisa' | 'bank'>('jazzcash');
 
   if (!isOpen) return null;
 
@@ -221,6 +222,7 @@ export default function SubscriptionRequestModal({
       setNotes('');
       setReceiptFile(null);
       setReceiptPreview(null);
+      setActivePaymentTab('jazzcash');
       onClose();
     }
   };
@@ -308,6 +310,143 @@ export default function SubscriptionRequestModal({
               </div>
             </div>
           )}
+
+          {/* Payment Account Details */}
+          <div className="p-4 rounded-lg border bg-green-500/10 border-green-500/30">
+            <h3 className="text-sm font-semibold text-green-400 mb-3 flex items-center gap-2">
+              💳 Payment Account Details
+            </h3>
+            
+            {/* Tabs */}
+            <div className="flex gap-2 mb-4 border-b border-slate-700">
+              <button
+                type="button"
+                onClick={() => setActivePaymentTab('jazzcash')}
+                className={`px-4 py-2 text-sm font-medium transition-colors ${
+                  activePaymentTab === 'jazzcash'
+                    ? 'text-green-400 border-b-2 border-green-400'
+                    : 'text-slate-400 hover:text-slate-300'
+                }`}
+              >
+                JazzCash
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePaymentTab('easypaisa')}
+                className={`px-4 py-2 text-sm font-medium transition-colors ${
+                  activePaymentTab === 'easypaisa'
+                    ? 'text-green-400 border-b-2 border-green-400'
+                    : 'text-slate-400 hover:text-slate-300'
+                }`}
+              >
+                EasyPaisa
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePaymentTab('bank')}
+                className={`px-4 py-2 text-sm font-medium transition-colors ${
+                  activePaymentTab === 'bank'
+                    ? 'text-green-400 border-b-2 border-green-400'
+                    : 'text-slate-400 hover:text-slate-300'
+                }`}
+              >
+                Bank Transfer
+              </button>
+            </div>
+
+            {/* Tab Content */}
+            <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700 min-h-[100px]">
+              {activePaymentTab === 'jazzcash' && (
+                <div className="space-y-2 text-sm">
+                  <div className="font-medium text-slate-200 mb-2">JazzCash Payment Details</div>
+                  <div className="text-slate-400">
+                    <div className="mb-2">Account Number:</div>
+                    <div className="text-white font-mono text-lg bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                      03228478857
+                    </div>
+                  </div>
+                  <div className="text-slate-400">
+                    <div className="mb-2">Account Name:</div>
+                    <div className="text-white font-mono text-lg bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                      Hassan Rashid
+                    </div>
+                  </div>
+                  <div className="text-slate-400 mt-3">
+                    <div className="text-xs">Instructions:</div>
+                    <ul className="list-disc list-inside text-xs text-slate-300 mt-1 space-y-1">
+                      <li>Send payment to the JazzCash account number above</li>
+                      <li>Include your email in the payment description</li>
+                      <li>Upload the payment receipt after completing the transaction</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {activePaymentTab === 'easypaisa' && (
+                <div className="space-y-2 text-sm">
+                  <div className="font-medium text-slate-200 mb-2">EasyPaisa Payment Details</div>
+                    <div className="text-slate-400">
+                      <div className="mb-2">Account Number:</div>
+                      <div className="text-white font-mono text-lg bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                        03349878525
+                      </div>
+                    </div>
+                  <div className="text-slate-400">
+                    <div className="mb-2">Account Name:</div>
+                    <div className="text-white font-mono text-lg bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                      Hassan Rashid
+                    </div>
+                  </div>
+                  <div className="text-slate-400 mt-3">
+                    <div className="text-xs">Instructions:</div>
+                    <ul className="list-disc list-inside text-xs text-slate-300 mt-1 space-y-1">
+                      <li>Send payment to the EasyPaisa account number above</li>
+                      <li>Include your email in the payment description</li>
+                      <li>Upload the payment receipt after completing the transaction</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {activePaymentTab === 'bank' && (
+                <div className="space-y-2 text-sm">
+                  <div className="font-medium text-slate-200 mb-2">Bank Transfer Details</div>
+                  <div className="space-y-3 text-slate-400">
+                    <div>
+                      <div className="mb-2 text-xs">Account Number:</div>
+                      <div className="text-white font-mono text-lg bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                        02400109667019
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-2 text-xs">Bank Name:</div>
+                      <div className="text-white bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                        Meezan Bank
+                      </div>
+                    </div>
+                    <div>
+                      <div className="mb-2 text-xs">Account Name:</div>
+                      <div className="text-white bg-slate-800 px-3 py-2 rounded border border-slate-600">
+                      Hassan Rashid
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-slate-400 mt-3">
+                    <div className="text-xs">Instructions:</div>
+                    <ul className="list-disc list-inside text-xs text-slate-300 mt-1 space-y-1">
+                      <li>Transfer the payment amount to the bank account details above</li>
+                      <li>Include your email in the transfer description/notes</li>
+                      <li>Upload the bank transfer receipt after completing the transaction</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <p className="text-xs text-green-400/80 mt-3">
+              ⓘ Please send payment using your preferred method above and include your email in the payment description/notes.
+            </p>
+          </div>
 
           {/* Amount */}
           <div>
@@ -462,4 +601,6 @@ export default function SubscriptionRequestModal({
     </div>
   );
 }
+
+
 

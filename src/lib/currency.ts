@@ -34,3 +34,5 @@ export function formatDualCurrency(usdAmount: number): string {
   return `$${usdAmount.toFixed(2)} (PKR ${pkrAmount.toLocaleString()})`;
 }
 
+
+

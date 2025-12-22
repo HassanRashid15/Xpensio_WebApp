@@ -162,7 +162,7 @@ export default function PricingPlans() {
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-8 max-w-7xl mx-auto">
           {plans.map((plan, idx) => {
             const Icon = plan.icon;
             const isLoading = loadingPlan === plan.planId;
@@ -170,10 +170,10 @@ export default function PricingPlans() {
             return (
               <div
                 key={idx}
-                className={`relative bg-slate-800/50 backdrop-blur-sm rounded-2xl overflow-hidden border transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
+                className={`relative bg-slate-800/50 backdrop-blur-sm rounded-2xl overflow-hidden transition-all duration-300 hover:scale-105 hover:shadow-2xl ${
                   plan.popular
-                    ? 'border-purple-500 shadow-lg shadow-purple-500/20'
-                    : 'border-slate-700 hover:border-slate-600'
+                    ? 'border border-purple-500 shadow-lg shadow-purple-500/20'
+                    : ''
                 }`}
               >
                 {plan.popular && (
